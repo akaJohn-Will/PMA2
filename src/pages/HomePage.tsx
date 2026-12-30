@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { AcademyImage } from '../components/AcademyImage';
 import { PreFooterCta } from '../components/PreFooterCta';
 import { ScrollReveal } from '../components/ScrollReveal';
+import { useSiteData } from '../context/SiteDataContext';
 import {
   ACADEMIC_PROGRAMS,
   ASSET_INVENTORY,
@@ -68,6 +69,7 @@ const HOME_STATS = [
 ];
 
 export function HomePage({ onNavigate }: HomePageProps) {
+  const { heroCopy, aboutCopy, houses } = useSiteData();
   const iframeRef = useRef<HTMLIFrameElement | null>(null);
   const [showFallback, setShowFallback] = useState(false);
   const [isPlaying, setIsPlaying] = useState(true);
@@ -165,40 +167,20 @@ export function HomePage({ onNavigate }: HomePageProps) {
           <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-section-lg w-full">
             <div className="max-w-2xl flex flex-col gap-gutter-lg">
               <h1 className="font-headline text-3xl sm:text-4xl lg:text-display-lg text-white text-balance drop-shadow-sm">
-                Pakistan Marine Academy, Karachi
+                {heroCopy.heading}
               </h1>
               <p className="font-body text-body-lg text-white/90 text-pretty">
-                Public-sector maritime training institution under the Ministry of Maritime Affairs,
-                providing pre-sea and post-sea professional training for Merchant Navy cadets and
-                seafarers in accordance with international STCW standards.
+                {heroCopy.subheading}
               </p>
               <div className="flex flex-wrap items-center gap-gutter-md pt-gutter-sm">
                 <button
                   type="button"
-                  onClick={() => onNavigate('/admissions/steps')}
-                  className="inline-flex items-center justify-center px-gutter-lg py-3 bg-cta-crimson hover:bg-cta-crimson-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white text-white font-label text-label-lg uppercase tracking-wide transition-all duration-300 cursor-pointer"
-                >
-                  Apply Now
-                </button>
-                <button
-                  type="button"
                   onClick={() => onNavigate('/academics/programs')}
-                  className="inline-flex items-center justify-center gap-2 px-gutter-lg py-3 bg-cta-crimson hover:bg-cta-crimson-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white border border-white/25 text-white font-label text-label-lg uppercase tracking-wide transition-all duration-300 cursor-pointer"
+                  className="inline-flex items-center justify-center gap-2 px-gutter-lg py-3 bg-cta-crimson hover:bg-cta-crimson-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white text-white font-label text-label-lg uppercase tracking-wide transition-all duration-300 cursor-pointer"
                 >
                   Explore Programs
                 </button>
-                <button
-                  type="button"
-                  onClick={() => onNavigate('/admissions/apply')}
-                  className="inline-flex items-center justify-center gap-2 px-gutter-lg py-3 bg-cta-crimson hover:bg-cta-crimson-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white border border-white/25 text-white font-label text-label-lg uppercase tracking-wide transition-all duration-300 cursor-pointer"
-                >
-                  Request Information
-                </button>
               </div>
-              <p className="font-body text-xs text-white/75">
-                Independent concept website for presentation and review. Not an official Pakistan
-                Marine Academy website.
-              </p>
             </div>
           </div>
 
@@ -260,13 +242,10 @@ export function HomePage({ onNavigate }: HomePageProps) {
             <div className="lg:col-span-6 flex flex-col gap-gutter-md">
               <div className="w-10 h-1 bg-maritime-accent" />
               <h2 className="font-headline text-headline-lg text-[#0B2D63]">
-                About the Academy
+                {aboutCopy.heading}
               </h2>
               <p className="font-body text-body-lg text-slate-600 text-pretty">
-                Originally established in 1962 and permanently located on a 136-acre waterfront
-                campus at Hawksbay Road, Mauripur, Karachi, Pakistan Marine Academy operates under
-                the Federal Ministry of Maritime Affairs and is affiliated with NED University of
-                Engineering &amp; Technology for its two-year pre-sea Associate Degree programs.
+                {aboutCopy.body}
               </p>
               <div className="flex flex-wrap items-center gap-gutter-md pt-gutter-sm">
                 <button
@@ -398,9 +377,8 @@ export function HomePage({ onNavigate }: HomePageProps) {
                   Cadet Houses, Discipline &amp; Campus Routine
                 </button>
                 <p className="font-body text-body-md text-slate-600 text-pretty">
-                  Cadets are organized into residential houses including Jinnah, Iqbal, Qasim,
-                  Tippu, Jauhar, and Liaqat (complete official list pending PMA verification),
-                  guided by structured academic and physical readiness training.
+                  Cadets are organized into residential houses ({houses.map((h) => h.name).join(', ')}
+                  ), guided by structured academic and physical readiness training.
                 </p>
                 <div className="flex flex-wrap items-center gap-6 pt-2">
                   <button

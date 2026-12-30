@@ -1,18 +1,43 @@
 import { Breadcrumb } from '../components/Breadcrumb';
 import { PreFooterCta } from '../components/PreFooterCta';
 import { ScrollReveal } from '../components/ScrollReveal';
+import { useSiteData } from '../context/SiteDataContext';
 import {
   AppDestination,
   DOWNLOAD_CATEGORIES,
   DOWNLOAD_ITEMS,
   SITE_CONFIG,
 } from '../data/pmaData';
+import { sanitizeUrl } from '../lib/firebase';
 
 interface DownloadsPageProps {
   onNavigate: (to: AppDestination, sectionId?: string) => void;
 }
 
 export function DownloadsPage({ onNavigate }: DownloadsPageProps) {
+  const { admissionCycle, siteConfig } = useSiteData();
+  const safeOfficialUrl = sanitizeUrl(siteConfig.officialWebsiteUrl) || SITE_CONFIG.officialWebsiteUrl;
+  const safeProspectusUrl = sanitizeUrl(admissionCycle.prospectus.pdfUrl);
+
+  const itemsList = DOWNLOAD_ITEMS.map((doc) => {
+    if (doc.id === 'dl-prospectus') {
+      return {
+        ...doc,
+        title: `${admissionCycle.prospectus.title}${
+          admissionCycle.prospectus.year ? ` (${admissionCycle.prospectus.year})` : ''
+        }`,
+        description: admissionCycle.prospectus.fileSize
+          ? `${admissionCycle.prospectus.description} (${admissionCycle.prospectus.fileSize})`
+          : admissionCycle.prospectus.description,
+        status:
+          admissionCycle.prospectus.available && safeProspectusUrl
+            ? ('Available' as const)
+            : ('Awaiting Official PDF' as const),
+        href: safeProspectusUrl,
+      };
+    }
+    return doc;
+  });
   return (
     <div>
       <section className="bg-light-primary text-light-on-primary py-section-lg border-b-4 border-academy-gold">
@@ -36,10 +61,11 @@ export function DownloadsPage({ onNavigate }: DownloadsPageProps) {
             info
           </span>
           <p className="font-body text-body-sm text-light-on-surface">
-            <strong>No Fabricated Downloads:</strong> Slots marked &ldquo;Awaiting official
-            document&rdquo; are editable placeholders. Verify live circulars and official PDFs on{' '}
+            <strong>No Fabricated Downloads:</strong> Slots marked &ldquo;Awaiting Official PDF&rdquo;
+            are placeholders until authorized documents are uploaded. Verify live circulars and
+            official PDFs on{' '}
             <a
-              href={SITE_CONFIG.officialWebsiteUrl}
+              href={safeOfficialUrl}
               target="_blank"
               rel="noopener noreferrer"
               className="underline text-light-secondary font-bold"
@@ -74,7 +100,7 @@ export function DownloadsPage({ onNavigate }: DownloadsPageProps) {
       <div className="py-section-lg bg-light-surface">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-page-margin flex flex-col gap-section">
           {DOWNLOAD_CATEGORIES.map((cat) => {
-            const items = DOWNLOAD_ITEMS.filter((item) => item.sectionId === cat.id);
+            const items = itemsList.filter((item) => item.sectionId === cat.id);
             return (
               <ScrollReveal key={cat.id}>
                 <section id={cat.id} className="scroll-mt-28 flex flex-col gap-gutter-md">
@@ -142,7 +168,7 @@ export function DownloadsPage({ onNavigate }: DownloadsPageProps) {
                               <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
                                 hourglass_empty
                               </span>
-                              Awaiting official document
+                              Awaiting Official PDF
                             </span>
                           )}
                         </div>

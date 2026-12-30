@@ -1,12 +1,8 @@
 import { AnimatePresence, motion } from 'framer-motion';
 import { useEffect, useMemo, useState } from 'react';
-import {
-  AppDestination,
-  NAV_ITEMS,
-  RoutePath,
-  SEARCH_INDEX,
-  SITE_CONFIG,
-} from '../data/pmaData';
+import { useSiteData } from '../context/SiteDataContext';
+import { AppDestination, NAV_ITEMS, RoutePath, SEARCH_INDEX } from '../data/pmaData';
+import { sanitizeUrl } from '../lib/firebase';
 import { PmaSeal } from './PmaSeal';
 
 interface HeaderProps {
@@ -14,13 +10,24 @@ interface HeaderProps {
   onNavigate: (to: AppDestination, sectionId?: string) => void;
 }
 
+const OPERATIONAL_DOT_CLASS = {
+  open: 'bg-emerald-400',
+  limited: 'bg-amber-400',
+  closed: 'bg-rose-400',
+  maintenance: 'bg-sky-300',
+} as const;
+
 export function Header({ currentPath, onNavigate }: HeaderProps) {
+  const { siteConfig, admissionCycle } = useSiteData();
   const [infoOpen, setInfoOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [expandedMobileTab, setExpandedMobileTab] = useState<string | null>(null);
   const [openDropdown, setOpenDropdown] = useState<string | null>(null);
+
+  const safeApplyUrl = sanitizeUrl(admissionCycle.applicationUrl);
+  const safeOfficialUrl = sanitizeUrl(siteConfig.officialWebsiteUrl) || 'https://pakistanmarineacademy.edu.pk/';
 
   const searchResults = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -61,7 +68,7 @@ export function Header({ currentPath, onNavigate }: HeaderProps) {
 
   return (
     <div className="relative z-40">
-      {/* Row 1: Top Institutional Context & Concept Disclaimer Strip */}
+      {/* Row 1: Institutional Context & Official Reference Strip */}
       <div className="bg-[#0B2D63] text-white border-b border-white/10">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 min-h-9 py-1.5 flex flex-wrap items-center justify-between gap-2 sm:gap-4">
           <button
@@ -74,15 +81,36 @@ export function Header({ currentPath, onNavigate }: HeaderProps) {
               className="material-symbols-outlined text-[15px] text-academy-gold shrink-0"
               aria-hidden="true"
             >
-              info
+              anchor
             </span>
             <span className="underline underline-offset-2 font-body">
-              Concept Preview · {SITE_CONFIG.locationShort} Maritime Education
+              Ministry of Maritime Affairs · Government of Pakistan
             </span>
           </button>
-          <span className="text-[11px] text-white/80 leading-tight">
-            {SITE_CONFIG.disclaimer}
-          </span>
+
+          <div className="flex items-center gap-3 text-[11px] text-white/90">
+            <a
+              href={safeOfficialUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="hover:text-academy-gold-soft underline underline-offset-2 transition-colors"
+            >
+              pakistanmarineacademy.edu.pk
+            </a>
+            <span aria-hidden="true" className="text-white/30">
+              |
+            </span>
+            <button
+              type="button"
+              onClick={() => handleNav('/admin')}
+              className="inline-flex items-center gap-1 hover:text-academy-gold-soft transition-colors cursor-pointer"
+            >
+              <span className="material-symbols-outlined text-[14px]" aria-hidden="true">
+                lock
+              </span>
+              <span>Admin</span>
+            </button>
+          </div>
         </div>
 
         <AnimatePresence initial={false}>
@@ -100,12 +128,11 @@ export function Header({ currentPath, onNavigate }: HeaderProps) {
                     className="material-symbols-outlined text-base text-academy-gold shrink-0"
                     aria-hidden="true"
                   >
-                    verified
+                    location_on
                   </span>
                   <p>
-                    <strong>Independent Concept Draft:</strong> This website is created solely for
-                    presentation and review. It is not the official website of Pakistan Marine
-                    Academy and does not imply institutional endorsement.
+                    <strong>Campus Location:</strong> {siteConfig.addressLine1},{' '}
+                    {siteConfig.addressLine2}. Contact: {siteConfig.phone}.
                   </p>
                 </div>
                 <div className="flex items-start gap-2.5">
@@ -116,10 +143,10 @@ export function Header({ currentPath, onNavigate }: HeaderProps) {
                     public
                   </span>
                   <p>
-                    <strong>Official Portal Reference:</strong> For verified current notices,
-                    merit lists, and circulars, visit{' '}
+                    <strong>Official Circulars:</strong> Verify active intake notices, merit lists,
+                    and schedules at{' '}
                     <a
-                      href={SITE_CONFIG.officialWebsiteUrl}
+                      href={safeOfficialUrl}
                       target="_blank"
                       rel="noopener noreferrer"
                       className="underline text-academy-gold-soft hover:text-white"
@@ -135,35 +162,62 @@ export function Header({ currentPath, onNavigate }: HeaderProps) {
         </AnimatePresence>
       </div>
 
-      {/* Row 2: Deep Navy Status Note + Deep Crimson Action Buttons (#B4232D) */}
+      {/* Row 2: Operational Status Indicator + Conditional Admission Action CTA */}
       <div className="bg-[#0B2D63] text-white">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-2 text-sm font-body">
-            <span className="text-white/95 font-medium">Review Edition:</span>
-            <span className="inline-flex items-center px-3 py-0.5 rounded-full bg-maritime-accent text-white text-xs font-bold tracking-wide">
-              Concept v2
+          <div className="flex flex-wrap items-center gap-2.5 text-sm font-body">
+            <span className="inline-flex items-center gap-2 px-3 py-1 rounded-sm bg-[#071E44] border border-white/15 text-xs font-semibold text-white">
+              <span
+                aria-hidden="true"
+                className={`w-2 h-2 rounded-full ${
+                  OPERATIONAL_DOT_CLASS[siteConfig.operationalStatusState] ?? 'bg-emerald-400'
+                }`}
+              />
+              <span>{siteConfig.operationalStatusLabel}</span>
+            </span>
+            <span className="text-xs text-white/80 hidden sm:inline">
+              {admissionCycle.cycleName}
             </span>
           </div>
 
           <div className="flex flex-wrap items-center gap-2 sm:gap-2.5">
-            <button
-              type="button"
-              onClick={() => handleNav('/admissions/apply')}
-              className="px-4 sm:px-6 py-2.5 bg-cta-crimson hover:bg-cta-crimson-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white text-white text-xs sm:text-sm font-bold tracking-wide transition-all duration-300 cursor-pointer whitespace-nowrap"
-            >
-              Request Information
-            </button>
-            <button
-              type="button"
-              onClick={() => handleNav('/admissions/steps')}
-              className="px-4 sm:px-6 py-2.5 bg-cta-crimson hover:bg-cta-crimson-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white text-white text-xs sm:text-sm font-bold tracking-wide transition-all duration-300 cursor-pointer whitespace-nowrap"
-            >
-              Apply Now
-            </button>
+            {admissionCycle.applicationStatus === 'OPEN' &&
+              (safeApplyUrl ? (
+                <a
+                  href={safeApplyUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="px-4 sm:px-6 py-2.5 bg-cta-crimson hover:bg-cta-crimson-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white text-white text-xs sm:text-sm font-bold tracking-wide transition-all duration-300 whitespace-nowrap inline-flex items-center gap-1.5"
+                >
+                  <span>Apply Now</span>
+                  <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
+                    open_in_new
+                  </span>
+                </a>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => handleNav('/admissions/apply')}
+                  className="px-4 sm:px-6 py-2.5 bg-cta-crimson hover:bg-cta-crimson-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white text-white text-xs sm:text-sm font-bold tracking-wide transition-all duration-300 cursor-pointer whitespace-nowrap"
+                >
+                  Apply Now
+                </button>
+              ))}
+
+            {admissionCycle.applicationStatus === 'UPCOMING' && (
+              <button
+                type="button"
+                onClick={() => handleNav('/admissions')}
+                className="px-4 sm:px-6 py-2.5 bg-[#071E44] border border-academy-gold text-academy-gold-soft hover:bg-academy-gold hover:text-[#071E44] text-xs sm:text-sm font-bold tracking-wide transition-all duration-300 cursor-pointer whitespace-nowrap"
+              >
+                Admission Opening Soon
+              </button>
+            )}
+
             <button
               type="button"
               onClick={() => handleNav('/academics/programs')}
-              className="px-4 sm:px-6 py-2.5 bg-cta-crimson hover:bg-cta-crimson-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white text-white border border-white/25 text-xs sm:text-sm font-bold tracking-wide transition-all duration-300 cursor-pointer whitespace-nowrap"
+              className="px-4 sm:px-6 py-2.5 bg-transparent hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white text-white border border-white/30 text-xs sm:text-sm font-bold tracking-wide transition-all duration-300 cursor-pointer whitespace-nowrap"
             >
               Explore Programs
             </button>
@@ -174,7 +228,6 @@ export function Header({ currentPath, onNavigate }: HeaderProps) {
       {/* Row 3: Crisp White Sticky Primary Navigation Bar with 8 Main Tabs */}
       <header className="sticky top-0 z-40 bg-white border-b border-slate-200 shadow-sm">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between gap-3">
-          {/* Temporary Concept Emblem + Stacked Wordmark */}
           <button
             type="button"
             onClick={() => handleNav('/')}
@@ -333,7 +386,7 @@ export function Header({ currentPath, onNavigate }: HeaderProps) {
                     autoFocus
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
-                    placeholder="Search PMA programs, admissions, houses, facilities, media albums, or downloads..."
+                    placeholder="Search PMA programs, admissions, eligibility checker, cadet houses, media, or downloads..."
                     className="flex-1 px-gutter-md py-2 rounded-sm border border-slate-300 bg-white text-slate-900 font-body text-body-md focus:outline-none focus:border-[#0B2D63] focus:ring-2 focus:ring-[#0B2D63]/20"
                   />
                   <button
@@ -366,8 +419,8 @@ export function Header({ currentPath, onNavigate }: HeaderProps) {
                   ) : (
                     <p className="font-body text-body-sm text-slate-600 col-span-full py-2">
                       No matching pages found for &ldquo;{searchQuery}&rdquo;. Try searching for
-                      Admissions, Nautical Science, Cadet Life, Training, Facilities, Media, or
-                      Downloads.
+                      Admissions, Eligibility Checker, Nautical Science, Cadet Life, Training,
+                      Facilities, Media, or Downloads.
                     </p>
                   )}
                 </div>

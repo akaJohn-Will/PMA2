@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react';
 import { Breadcrumb } from '../components/Breadcrumb';
+import { useSiteData } from '../context/SiteDataContext';
 import {
   ADMISSION_STEPS,
   GP_III_ADMISSIONS_NOTICE,
-  NTS_TEST_CENTRES,
   PET_INTERVIEW_STAGE,
   RoutePath,
 } from '../data/pmaData';
@@ -15,6 +15,7 @@ interface AdmissionsStepsPageProps {
 const STORAGE_KEY = 'pma_admission_steps_v1';
 
 export function AdmissionsStepsPage({ onNavigate }: AdmissionsStepsPageProps) {
+  const { admissionCycle } = useSiteData();
   const [completed, setCompleted] = useState<number[]>(() => {
     try {
       const saved = localStorage.getItem(STORAGE_KEY);
@@ -223,15 +224,23 @@ export function AdmissionsStepsPage({ onNavigate }: AdmissionsStepsPageProps) {
             </table>
           </div>
 
-          <div className="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-lg flex flex-col gap-2">
+          <div className="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-lg flex flex-col gap-3">
             <h3 className="font-headline text-title-lg text-light-primary-container">
-              NTS Entrance Examination Centres
+              NTS Entrance Examination Centres ({admissionCycle.ntsCentres.length} Cities)
             </h3>
-            <p className="font-body text-body-md text-light-primary-container font-semibold">
-              {NTS_TEST_CENTRES.placeholderNotice}
-            </p>
+            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-2">
+              {admissionCycle.ntsCentres.map((city) => (
+                <span
+                  key={city}
+                  className="px-3 py-2 rounded-sm bg-light-surface-container-low border border-light-outline-variant font-label text-label-md text-light-primary-container text-center"
+                >
+                  {city}
+                </span>
+              ))}
+            </div>
             <p className="font-body text-body-sm text-light-on-surface-variant">
-              {NTS_TEST_CENTRES.historicalReferenceNote}
+              Confirm your exact test venue address on the NTS roll-number slip issued before the
+              examination.
             </p>
           </div>
         </div>

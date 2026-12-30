@@ -1,63 +1,23 @@
+import { AnimatePresence, motion } from 'framer-motion';
 import { useState } from 'react';
 import { AcademyImage } from '../components/AcademyImage';
 import { Breadcrumb } from '../components/Breadcrumb';
-import {
-  ASSET_INVENTORY,
-  CADET_HOUSES,
-  DAILY_SCHEDULE,
-  IMAGES,
-  RoutePath,
-} from '../data/pmaData';
+import { useSiteData } from '../context/SiteDataContext';
+import { ASSET_INVENTORY, IMAGES, RoutePath } from '../data/pmaData';
 
 interface RegimentalLifePageProps {
-  onNavigate: (to: RoutePath) => void;
+  onNavigate: (to: RoutePath, sectionId?: string) => void;
 }
 
-type InfoSection = 'houses' | 'schedule' | 'discipline' | 'leadership' | 'welfare';
-
-const SECTION_DETAILS: Record<
-  Exclude<InfoSection, 'schedule' | 'houses'>,
-  { title: string; body: string; highlights: string[] }
-> = {
-  discipline: {
-    title: 'Discipline, Uniforms & Routine',
-    body: 'Training at Pakistan Marine Academy follows a structured residential routine modeled on maritime discipline, including uniforms, drill, academic classes, laboratory sessions, and physical fitness. Specific standing orders and dress regulations require verification with PMA.',
-    highlights: [
-      '[PMA confirmation required] Official standing orders and cadet code of conduct.',
-      '[PMA confirmation required] Official uniform types and issue schedule.',
-      '[PMA confirmation required] Current campus leave and visitor policies.',
-    ],
-  },
-  leadership: {
-    title: 'Cadet Leadership Roles',
-    body: 'Public records indicate cadets are organized within residential divisions/houses led by cadet appointments such as Cadet Captains under an overall Chief Cadet Captain. Confirm exact current titles and appointment criteria with PMA.',
-    highlights: [
-      'House/division-level cadet leadership (verify exact titles with PMA).',
-      'Overall cadet representation through senior cadet appointments.',
-      'Structured coordination between cadets and Academy instructional staff.',
-    ],
-  },
-  welfare: {
-    title: 'Campus Health, Accommodation & Welfare',
-    body: 'Public records note residential cadet hostels, mess facilities, a campus medical centre, and a mosque on the Hawksbay Road campus. Detailed capacities and service hours require PMA confirmation.',
-    highlights: [
-      'Residential cadet accommodation organized by division/house.',
-      'On-campus medical centre supporting routine cadet health needs.',
-      'Mosque and communal dining/mess facilities on site.',
-    ],
-  },
-};
-
 export function RegimentalLifePage({ onNavigate }: RegimentalLifePageProps) {
-  const [active, setActive] = useState<InfoSection>('houses');
+  const { houses, dailySchedule } = useSiteData();
+  const [expandedSlotId, setExpandedSlotId] = useState<string | null>(
+    dailySchedule[0]?.id ?? null
+  );
 
-  const navItems: { id: InfoSection; label: string }[] = [
-    { id: 'houses', label: 'Cadet Houses' },
-    { id: 'schedule', label: 'Daily Routine (Editable)' },
-    { id: 'discipline', label: 'Discipline & Uniforms' },
-    { id: 'leadership', label: 'Cadet Leadership' },
-    { id: 'welfare', label: 'Accommodation & Health' },
-  ];
+  const toggleSlot = (id: string) => {
+    setExpandedSlotId((prev) => (prev === id ? null : id));
+  };
 
   return (
     <div className="page-enter">
@@ -66,27 +26,54 @@ export function RegimentalLifePage({ onNavigate }: RegimentalLifePageProps) {
         onNavigate={onNavigate}
       />
 
-      {/* Hero */}
-      <section id="overview" className="scroll-mt-28 py-section-lg bg-light-surface-container-lowest border-b border-light-outline-variant">
+      {/* Subsection 1: Life at PMA Hero */}
+      <section
+        id="life-at-pma"
+        className="scroll-mt-28 py-section-lg bg-light-surface-container-lowest border-b border-light-outline-variant"
+      >
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-page-margin grid grid-cols-1 lg:grid-cols-12 gap-gutter-xl items-center">
           <div className="lg:col-span-6 flex flex-col gap-gutter-md">
+            <span className="font-mono text-xs uppercase tracking-wider text-maritime-accent">
+              Cadet Life · 3 Subsections
+            </span>
             <h1 className="font-headline text-display-md text-light-primary-container">
-              Cadet Life
+              Life at PMA
             </h1>
             <p className="font-body text-body-lg text-light-on-surface-variant text-pretty">
               Life at Pakistan Marine Academy centers on disciplined residential training, teamwork
-              across cadet houses, physical readiness, and academic commitment at the Karachi
-              campus. No unverified ceremonies, traditions, or daily timings are fabricated on this
-              concept page.
+              across cadet houses, physical readiness, and academic commitment at the Hawksbay Road
+              campus, Karachi.
             </p>
-            <div className="pt-gutter-sm">
+            <div className="flex flex-wrap gap-3 pt-gutter-sm">
+              <button
+                type="button"
+                onClick={() =>
+                  document
+                    .getElementById('daily-schedule')
+                    ?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+                }
+                className="px-gutter-lg py-2.5 bg-light-primary-container text-white hover:bg-light-primary font-label text-label-md transition-colors cursor-pointer"
+              >
+                Daily Schedule
+              </button>
+              <button
+                type="button"
+                onClick={() =>
+                  document
+                    .getElementById('cadet-houses')
+                    ?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+                }
+                className="px-gutter-lg py-2.5 border border-light-primary-container text-light-primary-container hover:bg-light-surface-container font-label text-label-md transition-colors cursor-pointer"
+              >
+                Cadet Houses
+              </button>
               <button
                 type="button"
                 onClick={() => onNavigate('/regimental-life/honor-board')}
-                className="inline-flex items-center gap-2 px-gutter-lg py-3 rounded-sm bg-light-primary-container text-light-on-primary hover:bg-light-primary font-label text-label-lg transition-all duration-300 cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-gutter-lg py-2.5 bg-academy-gold text-light-primary hover:bg-academy-gold-soft font-label text-label-md transition-colors cursor-pointer"
               >
-                Cadet Awards &amp; Leadership
-                <span className="material-symbols-outlined text-title-md" aria-hidden="true">
+                <span>Cadet Leadership &amp; Recognition</span>
+                <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
                   arrow_forward
                 </span>
               </button>
@@ -106,179 +93,135 @@ export function RegimentalLifePage({ onNavigate }: RegimentalLifePageProps) {
         </div>
       </section>
 
-      {/* Sidebar + Content */}
-      <section className="py-section-lg max-w-7xl mx-auto px-4 sm:px-6 lg:px-page-margin grid grid-cols-1 lg:grid-cols-12 gap-gutter-xl items-start">
-        <aside className="lg:col-span-3 bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-lg flex flex-col gap-gutter-sm">
-          <h2 className="font-headline text-title-lg text-light-primary-container border-b border-light-outline-variant pb-2">
-            In This Section
-          </h2>
-          <nav className="flex flex-col gap-1">
-            {navItems.map((item) => (
-              <button
-                key={item.id}
-                type="button"
-                onClick={() => setActive(item.id)}
-                className={`text-left px-2.5 py-2 rounded-sm transition-colors cursor-pointer ${
-                  active === item.id
-                    ? 'bg-light-surface-container text-light-primary-container font-label text-label-md'
-                    : 'text-light-on-surface hover:bg-light-surface-container font-body text-body-sm'
-                }`}
-              >
-                {item.label}
-              </button>
-            ))}
-            <button
-              type="button"
-              onClick={() => onNavigate('/regimental-life/honor-board')}
-              className="text-left px-2.5 py-2 rounded-sm text-light-secondary hover:bg-light-surface-container font-label text-label-md cursor-pointer mt-1 border-t border-light-outline-variant pt-3"
-            >
-              Cadet Awards &amp; Leadership →
-            </button>
-          </nav>
-        </aside>
-
-        <div className="lg:col-span-9 flex flex-col gap-gutter-md">
-          {active === 'houses' ? (
-            <div id="houses" className="scroll-mt-28 flex flex-col gap-gutter-md">
-              <h2 className="font-headline text-headline-lg text-light-primary-container">
-                Cadet Houses / Divisions (Editable List)
+      {/* Interactive Daily Schedule Accordion (Illustrative until official timings supplied) */}
+      <section
+        id="daily-schedule"
+        className="scroll-mt-28 py-section-lg bg-light-surface border-b border-light-outline-variant"
+      >
+        <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-page-margin flex flex-col gap-gutter-lg">
+          <div className="flex flex-wrap items-end justify-between gap-4 border-b border-light-outline-variant pb-3">
+            <div>
+              <span className="font-mono text-xs uppercase tracking-wider text-amber-800 bg-amber-100 border border-amber-300 px-2 py-0.5 rounded-sm">
+                Illustrative Schedule — Awaiting Official PMA Timings
+              </span>
+              <h2 className="font-headline text-headline-lg text-light-primary-container mt-2">
+                Typical Daily Schedule
               </h2>
-              <p className="font-body text-body-md text-light-on-surface-variant">
-                Public records report five divisions (Jinnah, Iqbal, Qasim, Tippu, Jauhar). Liaqat
-                is an additional house name supplied by the project owner. Confirm official house
-                names, spellings, count, colours, and histories directly with PMA.
-              </p>
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-gutter-md">
-                {CADET_HOUSES.map((house) => (
-                  <article
-                    key={house.name}
-                    className="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-lg flex flex-col gap-2"
-                  >
-                    <span className="font-mono text-[11px] uppercase tracking-wider text-light-secondary">
-                      {house.status}
-                    </span>
-                    <h3 className="font-headline text-title-lg text-light-primary-container">
-                      {house.name}
-                    </h3>
-                    <p className="font-body text-body-sm text-light-on-surface-variant">
-                      {house.note}
-                    </p>
-                  </article>
-                ))}
-              </div>
             </div>
-          ) : active === 'schedule' ? (
-            <>
-              <h2 className="font-headline text-headline-lg text-light-primary-container">
-                Daily Routine Template (Awaiting Official PMA Timings)
-              </h2>
-              <p className="font-body text-body-sm text-light-on-surface-variant">
-                Exact official wake-up, parade, class, and study timings are not fabricated here.
-                Edit <span className="font-mono">DAILY_SCHEDULE</span> in{' '}
-                <span className="font-mono">src/data/pmaData.ts</span> once verified with PMA.
-              </p>
-              <div className="overflow-x-auto bg-light-surface-container-lowest border border-light-outline-variant rounded-md">
-                <table className="w-full text-left border-collapse">
-                  <thead>
-                    <tr className="bg-light-primary-container text-light-on-primary">
-                      <th className="px-gutter-lg py-3 font-label text-label-lg w-40">Time Slot</th>
-                      <th className="px-gutter-lg py-3 font-label text-label-lg">
-                        Activity / Placeholder
-                      </th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-light-outline-variant">
-                    {DAILY_SCHEDULE.map((row) => (
-                      <tr key={row.time} className="hover:bg-light-surface-container-low">
-                        <td className="px-gutter-lg py-3 font-mono text-mono-md text-light-primary-container tabular-nums">
-                          {row.time}
-                        </td>
-                        <td className="px-gutter-lg py-3 font-body text-body-md text-light-on-surface">
-                          {row.task}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </>
-          ) : (
-            <div className="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-xl flex flex-col gap-gutter-md">
-              <h2 className="font-headline text-headline-lg text-light-primary-container">
-                {SECTION_DETAILS[active].title}
-              </h2>
-              <p className="font-body text-body-lg text-light-on-surface-variant text-pretty">
-                {SECTION_DETAILS[active].body}
-              </p>
-              <ul className="flex flex-col divide-y divide-light-outline-variant pt-2">
-                {SECTION_DETAILS[active].highlights.map((h) => (
-                  <li
-                    key={h}
-                    className="py-3 flex items-start gap-3 font-body text-body-md text-light-on-surface"
+            <p className="font-body text-xs text-light-on-surface-variant">
+              Tap any period to expand or collapse details. Editable via Admin CMS.
+            </p>
+          </div>
+
+          <div className="flex flex-col divide-y divide-light-outline-variant border border-light-outline-variant rounded-md bg-white overflow-hidden">
+            {dailySchedule.map((slot) => {
+              const isOpen = expandedSlotId === slot.id;
+              return (
+                <div key={slot.id}>
+                  <button
+                    type="button"
+                    aria-expanded={isOpen}
+                    onClick={() => toggleSlot(slot.id)}
+                    className="w-full text-left px-gutter-lg py-4 flex items-center justify-between gap-4 hover:bg-light-surface-container-low transition-colors cursor-pointer"
                   >
+                    <div className="flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-5 min-w-0">
+                      <span className="font-mono text-xs sm:text-sm text-maritime-accent font-semibold shrink-0 tabular-nums">
+                        {slot.time}
+                      </span>
+                      <span className="font-headline text-title-md text-light-primary-container">
+                        {slot.title}
+                      </span>
+                    </div>
                     <span
-                      className="material-symbols-outlined text-light-secondary shrink-0 mt-0.5"
+                      className={`material-symbols-outlined text-light-primary-container shrink-0 transition-transform duration-200 ${
+                        isOpen ? 'rotate-180' : ''
+                      }`}
                       aria-hidden="true"
                     >
-                      info
+                      expand_more
                     </span>
-                    <span>{h}</span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )}
+                  </button>
+                  <AnimatePresence initial={false}>
+                    {isOpen && (
+                      <motion.div
+                        initial={{ opacity: 0, height: 0 }}
+                        animate={{ opacity: 1, height: 'auto' }}
+                        exit={{ opacity: 0, height: 0 }}
+                        transition={{ duration: 0.2, ease: [0.2, 0, 0, 1] }}
+                        className="overflow-hidden bg-light-surface-container-low border-t border-light-outline-variant/60"
+                      >
+                        <p className="px-gutter-lg py-4 font-body text-body-md text-light-on-surface-variant">
+                          {slot.description}
+                        </p>
+                      </motion.div>
+                    )}
+                  </AnimatePresence>
+                </div>
+              );
+            })}
+          </div>
         </div>
       </section>
 
-      {/* Anchored Cadet Support & Standards Summary (Uniforms, Health, Counselling) */}
-      <section className="py-section bg-light-surface-container-low border-t border-light-outline-variant">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-page-margin grid grid-cols-1 md:grid-cols-3 gap-gutter-lg">
-          <article
-            id="uniforms"
-            className="scroll-mt-28 bg-white border border-light-outline-variant rounded-md p-gutter-lg flex flex-col gap-2"
-          >
-            <h2 className="font-headline text-title-lg text-light-primary-container">
-              Cadet Uniforms
+      {/* Subsection 2: Cadet Houses (Editable List) */}
+      <section
+        id="cadet-houses"
+        className="scroll-mt-28 py-section-lg bg-white border-b border-light-outline-variant"
+      >
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-page-margin flex flex-col gap-gutter-lg">
+          <div className="border-b border-light-outline-variant pb-3">
+            <span className="font-mono text-xs uppercase tracking-wider text-light-secondary">
+              Residential Divisions · Editable
+            </span>
+            <h2 className="font-headline text-headline-lg text-light-primary-container mt-0.5">
+              Cadet Houses
             </h2>
-            <p className="font-body text-body-sm text-light-on-surface-variant">
-              Placeholder for official PMA cadet dress codes, ceremonial uniforms, and kit issue
-              lists. Do not publish unverified uniform items prior to official confirmation.
+            <p className="font-body text-body-md text-light-on-surface-variant mt-1 max-w-3xl">
+              Current editable house directory ({houses.length} entries). Confirm official house
+              names, spellings, colours, and histories directly with Pakistan Marine Academy.
             </p>
-            <p className="font-body text-[11px] text-light-tertiary font-semibold">
-              [PMA confirmation required: Official uniform specifications and kit list.]
-            </p>
-          </article>
-          <article
-            id="health"
-            className="scroll-mt-28 bg-white border border-light-outline-variant rounded-md p-gutter-lg flex flex-col gap-2"
-          >
-            <h2 className="font-headline text-title-lg text-light-primary-container">
-              Health Services
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-gutter-md">
+            {houses.map((house) => (
+              <article
+                key={house.name}
+                className="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-lg flex flex-col gap-2"
+              >
+                <span className="font-mono text-[11px] uppercase tracking-wider text-light-secondary">
+                  {house.status}
+                </span>
+                <h3 className="font-headline text-title-lg text-light-primary-container">
+                  {house.name}
+                </h3>
+                <p className="font-body text-body-sm text-light-on-surface-variant">{house.note}</p>
+              </article>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* Subsection 3: Link to Cadet Leadership & Recognition */}
+      <section className="py-section bg-light-primary-container text-white">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-page-margin flex flex-col md:flex-row items-start md:items-center justify-between gap-gutter-lg">
+          <div className="max-w-2xl">
+            <span className="font-mono text-xs uppercase tracking-wider text-academy-gold-soft">
+              Independent Subsection
+            </span>
+            <h2 className="font-headline text-headline-md text-white mt-1">
+              Cadet Leadership &amp; Recognition
             </h2>
-            <p className="font-body text-body-sm text-light-on-surface-variant">
-              Public records indicate an on-campus medical centre supporting routine cadet health
-              needs at Hawksbay Road, Karachi.
+            <p className="font-body text-body-md text-white/85 mt-1">
+              Dedicated editable section for verified cadet appointments, leadership roles, awards,
+              and achievements at Pakistan Marine Academy.
             </p>
-            <p className="font-body text-[11px] text-light-tertiary font-semibold">
-              [PMA confirmation required: Operating hours, clinic staffing, and emergency procedures.]
-            </p>
-          </article>
-          <article
-            id="counselling"
-            className="scroll-mt-28 bg-white border border-light-outline-variant rounded-md p-gutter-lg flex flex-col gap-2"
+          </div>
+          <button
+            type="button"
+            onClick={() => onNavigate('/regimental-life/honor-board')}
+            className="px-gutter-lg py-3 bg-academy-gold text-light-primary hover:bg-academy-gold-soft font-label text-label-lg transition-colors cursor-pointer whitespace-nowrap"
           >
-            <h2 className="font-headline text-title-lg text-light-primary-container">
-              Counselling &amp; Personal Development
-            </h2>
-            <p className="font-body text-body-sm text-light-on-surface-variant">
-              Placeholder for verified cadet mentoring, academic guidance, and personal development
-              support programmes at Pakistan Marine Academy.
-            </p>
-            <p className="font-body text-[11px] text-light-tertiary font-semibold">
-              [PMA confirmation required: Official cadet welfare and counselling services.]
-            </p>
-          </article>
+            Open Leadership &amp; Recognition →
+          </button>
         </div>
       </section>
     </div>

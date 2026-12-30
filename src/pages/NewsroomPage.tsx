@@ -94,8 +94,8 @@ export function NewsroomPage({ onNavigate }: NewsroomPageProps) {
               Official Downloadable Documents &amp; Merit Lists
             </h2>
             <p className="font-body text-body-md text-light-on-surface-variant mt-1">
-              No unofficial or fabricated PDFs are hosted in this concept website. Populate verified
-              official files or URLs in <span className="font-mono text-sm">src/data/pmaData.ts</span>.
+              Authorized documents and the official prospectus can be uploaded and published through
+              the Admin CMS.
             </p>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-gutter-md">
@@ -137,7 +137,7 @@ export function NewsroomPage({ onNavigate }: NewsroomPageProps) {
                     <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
                       schedule
                     </span>
-                    Awaiting official document
+                    Awaiting Official PDF
                   </span>
                 )}
               </article>

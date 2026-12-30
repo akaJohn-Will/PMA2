@@ -1,13 +1,15 @@
 import { AcademyImage } from '../components/AcademyImage';
 import { Breadcrumb } from '../components/Breadcrumb';
 import { PreFooterCta } from '../components/PreFooterCta';
-import { ASSET_INVENTORY, CADET_HOUSES, IMAGES, RoutePath, SITE_CONFIG } from '../data/pmaData';
+import { useSiteData } from '../context/SiteDataContext';
+import { ASSET_INVENTORY, IMAGES, RoutePath, SITE_CONFIG } from '../data/pmaData';
 
 interface AboutPageProps {
   onNavigate: (to: RoutePath) => void;
 }
 
 export function AboutPage({ onNavigate }: AboutPageProps) {
+  const { houses, siteConfig, aboutCopy } = useSiteData();
   return (
     <div className="page-enter">
       <Breadcrumb
@@ -78,18 +80,18 @@ export function AboutPage({ onNavigate }: AboutPageProps) {
           <div className="bg-light-primary-container text-light-on-primary rounded-md p-gutter-lg flex flex-col gap-gutter-sm">
             <h3 className="font-headline text-title-md text-academy-gold">Official Contact</h3>
             <p className="font-body text-body-sm text-light-on-primary-container">
-              {SITE_CONFIG.contact.addressLine1}
+              {siteConfig.addressLine1}
               <br />
-              {SITE_CONFIG.contact.addressLine2}
+              {siteConfig.addressLine2}
             </p>
             <p className="font-mono text-mono-md text-light-on-primary tabular-nums text-xs">
-              {SITE_CONFIG.contact.phone}
+              {siteConfig.phone}
             </p>
             <p className="font-body text-body-sm text-light-on-primary-container break-all">
-              {SITE_CONFIG.contact.email}
+              {siteConfig.email}
             </p>
             <p className="font-body text-[11px] text-white/75 pt-1">
-              {SITE_CONFIG.contact.hoursNote}
+              {siteConfig.hoursNote}
             </p>
           </div>
         </aside>
@@ -108,11 +110,7 @@ export function AboutPage({ onNavigate }: AboutPageProps) {
               className="w-full h-80 object-cover rounded-md border border-light-outline-variant shadow-sm"
             />
             <p className="font-body text-body-lg text-light-on-surface-variant text-pretty">
-              Pakistan Marine Academy (PMA) is a public-sector maritime education and training
-              institution operating under the Federal Ministry of Maritime Affairs, Government of
-              Pakistan. It provides pre-sea and post-sea professional training for Merchant Navy
-              cadets and seafarers aligned with International Maritime Organization (IMO) STCW
-              standards.
+              {aboutCopy.body}
             </p>
             <p className="font-body text-body-md text-light-on-surface-variant text-pretty">
               Originally established in 1962 in Chittagong (then East Pakistan), the Academy moved
@@ -194,7 +192,7 @@ export function AboutPage({ onNavigate }: AboutPageProps) {
               house list, spelling, and number of houses must be verified with PMA.
             </p>
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-gutter-md">
-              {CADET_HOUSES.map((house) => (
+              {houses.map((house) => (
                 <div
                   key={house.name}
                   className="bg-white border border-light-outline-variant rounded-sm p-4 flex flex-col gap-1"

@@ -1,0 +1,383 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 1. Global Safety Net (Default Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // 2. Primitive Helpers
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isSuperAdmin() {
+      return isVerified() && request.auth.token.email == 'ukvirk64@gmail.com';
+    }
+
+    function isAdmin() {
+      return isSuperAdmin() || (isVerified() && exists(/databases/$(database)/documents/admins/$(request.auth.uid)));
+    }
+
+    function isOptionalString(data, field, maxLen) {
+      return !(field in data) || (data[field] is string && data[field].size() <= maxLen);
+    }
+
+    // 3. Entity Validation Blueprints
+    function isValidSiteConfig(data) {
+      return data.keys().hasAll([
+        'operationalStatusLabel',
+        'operationalStatusState',
+        'addressLine1',
+        'addressLine2',
+        'phone',
+        'email',
+        'updatedAt',
+        'updatedBy'
+      ])
+      && data.keys().hasOnly([
+        'operationalStatusLabel',
+        'operationalStatusState',
+        'addressLine1',
+        'addressLine2',
+        'phone',
+        'fax',
+        'email',
+        'hoursNote',
+        'officialWebsiteUrl',
+        'ntsWebsiteUrl',
+        'youtubeUrl',
+        'facebookUrl',
+        'instagramUrl',
+        'xUrl',
+        'tiktokUrl',
+        'mapUrl',
+        'mapEmbedUrl',
+        'updatedAt',
+        'updatedBy'
+      ])
+      && data.operationalStatusLabel is string && data.operationalStatusLabel.size() >= 1 && data.operationalStatusLabel.size() <= 120
+      && data.operationalStatusState in ['open', 'limited', 'closed', 'maintenance']
+      && data.addressLine1 is string && data.addressLine1.size() <= 200
+      && data.addressLine2 is string && data.addressLine2.size() <= 200
+      && data.phone is string && data.phone.size() <= 120
+      && data.email is string && data.email.size() <= 160
+      && isOptionalString(data, 'fax', 80)
+      && isOptionalString(data, 'hoursNote', 240)
+      && isOptionalString(data, 'officialWebsiteUrl', 300)
+      && isOptionalString(data, 'ntsWebsiteUrl', 300)
+      && isOptionalString(data, 'youtubeUrl', 300)
+      && isOptionalString(data, 'facebookUrl', 300)
+      && isOptionalString(data, 'instagramUrl', 300)
+      && isOptionalString(data, 'xUrl', 300)
+      && isOptionalString(data, 'tiktokUrl', 300)
+      && isOptionalString(data, 'mapUrl', 500)
+      && isOptionalString(data, 'mapEmbedUrl', 500)
+      && data.updatedAt == request.time
+      && data.updatedBy == request.auth.uid;
+    }
+
+    function isValidAdmissionCycle(data) {
+      return data.keys().hasAll([
+        'cycleName',
+        'applicationStatus',
+        'ageCutoffDate',
+        'ntsCentres',
+        'petStandards',
+        'eligibilityRules',
+        'prospectus',
+        'updatedAt',
+        'updatedBy'
+      ])
+      && data.keys().hasOnly([
+        'cycleName',
+        'cadetBatchLabel',
+        'gp3BatchLabel',
+        'applicationStatus',
+        'applicationUrl',
+        'ageCutoffDate',
+        'ntsCentres',
+        'petStandards',
+        'eligibilityRules',
+        'prospectus',
+        'updatedAt',
+        'updatedBy'
+      ])
+      && data.cycleName is string && data.cycleName.size() >= 1 && data.cycleName.size() <= 160
+      && isOptionalString(data, 'cadetBatchLabel', 120)
+      && isOptionalString(data, 'gp3BatchLabel', 120)
+      && data.applicationStatus in ['OPEN', 'UPCOMING', 'CLOSED']
+      && isOptionalString(data, 'applicationUrl', 400)
+      && data.ageCutoffDate is string && data.ageCutoffDate.size() == 10 && data.ageCutoffDate.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+      && data.ntsCentres is list && data.ntsCentres.size() <= 30 && (data.ntsCentres.size() == 0 || data.ntsCentres[0] is string)
+      && data.petStandards is list && data.petStandards.size() <= 20 && (data.petStandards.size() == 0 || data.petStandards[0] is map)
+      && data.eligibilityRules is map
+      && data.prospectus is map
+      && data.updatedAt == request.time
+      && data.updatedBy == request.auth.uid;
+    }
+
+    function isValidContentSection(data) {
+      return data.keys().hasAll(['heading', 'updatedAt', 'updatedBy'])
+      && data.keys().hasOnly(['heading', 'subheading', 'body', 'items', 'updatedAt', 'updatedBy'])
+      && data.heading is string && data.heading.size() >= 1 && data.heading.size() <= 200
+      && isOptionalString(data, 'subheading', 600)
+      && isOptionalString(data, 'body', 4000)
+      && (!('items' in data) || (data.items is list && data.items.size() <= 40))
+      && data.updatedAt == request.time
+      && data.updatedBy == request.auth.uid;
+    }
+
+    function isValidMediaAlbum(data) {
+      return data.keys().hasAll([
+        'title',
+        'category',
+        'description',
+        'published',
+        'photoCount',
+        'videoCount',
+        'createdAt',
+        'updatedAt',
+        'updatedBy'
+      ])
+      && data.keys().hasOnly([
+        'title',
+        'category',
+        'description',
+        'batchId',
+        'eventDate',
+        'coverUrl',
+        'coverStoragePath',
+        'isIllustrative',
+        'published',
+        'photoCount',
+        'videoCount',
+        'sortOrder',
+        'createdAt',
+        'updatedAt',
+        'updatedBy'
+      ])
+      && data.title is string && data.title.size() >= 1 && data.title.size() <= 160
+      && data.category in [
+        'Cadet Batches',
+        'Passing-Out Ceremonies',
+        'Life at PMA',
+        'Cadet Houses',
+        'Training & Academics',
+        'Shipboard Training',
+        'Sports & Athletics',
+        'Official Events'
+      ]
+      && data.description is string && data.description.size() <= 600
+      && isOptionalString(data, 'batchId', 80)
+      && isOptionalString(data, 'eventDate', 80)
+      && isOptionalString(data, 'coverUrl', 600)
+      && isOptionalString(data, 'coverStoragePath', 300)
+      && (!('isIllustrative' in data) || data.isIllustrative is bool)
+      && data.published is bool
+      && data.photoCount is int && data.photoCount >= 0 && data.photoCount <= 10000
+      && data.videoCount is int && data.videoCount >= 0 && data.videoCount <= 10000
+      && (!('sortOrder' in data) || data.sortOrder is int)
+      && data.updatedAt == request.time
+      && data.updatedBy == request.auth.uid;
+    }
+
+    function isValidMediaItem(data) {
+      return data.keys().hasAll([
+        'type',
+        'title',
+        'caption',
+        'alt',
+        'url',
+        'createdAt',
+        'updatedAt',
+        'updatedBy'
+      ])
+      && data.keys().hasOnly([
+        'type',
+        'title',
+        'caption',
+        'alt',
+        'url',
+        'storagePath',
+        'youtubeId',
+        'dateLabel',
+        'isIllustrative',
+        'sortOrder',
+        'createdAt',
+        'updatedAt',
+        'updatedBy'
+      ])
+      && data.type in ['photo', 'video']
+      && data.title is string && data.title.size() >= 1 && data.title.size() <= 160
+      && data.caption is string && data.caption.size() <= 600
+      && data.alt is string && data.alt.size() <= 300
+      && data.url is string && data.url.size() <= 600
+      && isOptionalString(data, 'storagePath', 300)
+      && isOptionalString(data, 'youtubeId', 40)
+      && isOptionalString(data, 'dateLabel', 80)
+      && (!('isIllustrative' in data) || data.isIllustrative is bool)
+      && (!('sortOrder' in data) || data.sortOrder is int)
+      && data.updatedAt == request.time
+      && data.updatedBy == request.auth.uid;
+    }
+
+    function isValidAdminUser(data) {
+      return data.keys().hasAll(['email', 'role', 'createdAt', 'createdBy'])
+      && data.keys().hasOnly(['email', 'role', 'createdAt', 'createdBy'])
+      && data.email is string && data.email.size() >= 3 && data.email.size() <= 160
+      && data.role == 'admin'
+      && data.createdAt == request.time
+      && data.createdBy == request.auth.uid;
+    }
+
+    // 4. Collection Rules
+    match /siteConfig/{docId} {
+      allow get: if isValidId(docId);
+      allow list: if false;
+      allow create: if isSignedIn() && isValidId(docId) && isValidSiteConfig(incoming()) && isAdmin();
+      allow update: if isSignedIn() && isValidId(docId) && isValidSiteConfig(incoming()) && isAdmin()
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'operationalStatusLabel',
+          'operationalStatusState',
+          'addressLine1',
+          'addressLine2',
+          'phone',
+          'fax',
+          'email',
+          'hoursNote',
+          'officialWebsiteUrl',
+          'ntsWebsiteUrl',
+          'youtubeUrl',
+          'facebookUrl',
+          'instagramUrl',
+          'xUrl',
+          'tiktokUrl',
+          'mapUrl',
+          'mapEmbedUrl',
+          'updatedAt',
+          'updatedBy'
+        ]);
+      allow delete: if isValidId(docId) && isAdmin();
+    }
+
+    match /admissionCycles/{cycleId} {
+      allow get: if isValidId(cycleId);
+      allow list: if true;
+      allow create: if isSignedIn() && isValidId(cycleId) && isValidAdmissionCycle(incoming()) && isAdmin();
+      allow update: if isSignedIn() && isValidId(cycleId) && isValidAdmissionCycle(incoming()) && isAdmin()
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'cycleName',
+          'cadetBatchLabel',
+          'gp3BatchLabel',
+          'applicationStatus',
+          'applicationUrl',
+          'ageCutoffDate',
+          'ntsCentres',
+          'petStandards',
+          'eligibilityRules',
+          'prospectus',
+          'updatedAt',
+          'updatedBy'
+        ]);
+      allow delete: if isValidId(cycleId) && isAdmin();
+    }
+
+    match /contentSections/{sectionId} {
+      allow get: if isValidId(sectionId);
+      allow list: if true;
+      allow create: if isSignedIn() && isValidId(sectionId) && isValidContentSection(incoming()) && isAdmin();
+      allow update: if isSignedIn() && isValidId(sectionId) && isValidContentSection(incoming()) && isAdmin()
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'heading',
+          'subheading',
+          'body',
+          'items',
+          'updatedAt',
+          'updatedBy'
+        ]);
+      allow delete: if isValidId(sectionId) && isAdmin();
+    }
+
+    match /mediaAlbums/{albumId} {
+      allow get: if isValidId(albumId) && (existing().published == true || isAdmin());
+      allow list: if existing().published == true || isAdmin();
+      allow create: if isSignedIn() && isValidId(albumId) && isValidMediaAlbum(incoming())
+        && incoming().createdAt == request.time && isAdmin();
+      allow update: if isSignedIn() && isValidId(albumId) && isValidMediaAlbum(incoming()) && isAdmin()
+        && incoming().createdAt == existing().createdAt
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'title',
+          'category',
+          'description',
+          'batchId',
+          'eventDate',
+          'coverUrl',
+          'coverStoragePath',
+          'isIllustrative',
+          'published',
+          'photoCount',
+          'videoCount',
+          'sortOrder',
+          'updatedAt',
+          'updatedBy'
+        ]);
+      allow delete: if isValidId(albumId) && isAdmin();
+
+      match /items/{itemId} {
+        allow get: if isValidId(albumId) && isValidId(itemId) && (
+          get(/databases/$(database)/documents/mediaAlbums/$(albumId)).data.published == true || isAdmin()
+        );
+        allow list: if isValidId(albumId) && (
+          get(/databases/$(database)/documents/mediaAlbums/$(albumId)).data.published == true || isAdmin()
+        );
+        allow create: if isSignedIn() && isValidId(albumId) && isValidId(itemId) && isValidMediaItem(incoming())
+          && incoming().createdAt == request.time
+          && exists(/databases/$(database)/documents/mediaAlbums/$(albumId))
+          && isAdmin();
+        allow update: if isSignedIn() && isValidId(albumId) && isValidId(itemId) && isValidMediaItem(incoming()) && isAdmin()
+          && incoming().createdAt == existing().createdAt
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'type',
+            'title',
+            'caption',
+            'alt',
+            'url',
+            'storagePath',
+            'youtubeId',
+            'dateLabel',
+            'isIllustrative',
+            'sortOrder',
+            'updatedAt',
+            'updatedBy'
+          ]);
+        allow delete: if isValidId(albumId) && isValidId(itemId) && isAdmin();
+      }
+    }
+
+    match /admins/{uid} {
+      allow get: if isValidId(uid) && (isAdmin() || (isSignedIn() && request.auth.uid == uid));
+      allow list: if isSuperAdmin();
+      allow create: if isSuperAdmin() && isValidId(uid) && isValidAdminUser(incoming());
+      allow update: if false;
+      allow delete: if isSuperAdmin() && isValidId(uid);
+    }
+  }
+}

@@ -1,12 +1,14 @@
 import { AnimatePresence, MotionConfig } from 'framer-motion';
-import { useCallback, useEffect, useRef } from 'react';
+import { Component, ErrorInfo, ReactNode, useCallback, useEffect, useRef } from 'react';
 import { HashRouter, Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import { Footer } from './components/Footer';
 import { Header } from './components/Header';
 import { PageTransition } from './components/PageTransition';
-import { AppDestination, MEDIA_ALBUMS, ROUTE_TITLES, RoutePath } from './data/pmaData';
+import { SiteDataProvider, useSiteData } from './context/SiteDataContext';
+import { AppDestination, MediaAlbum, ROUTE_TITLES, RoutePath } from './data/pmaData';
 import { AboutPage } from './pages/AboutPage';
 import { AcademicsPage } from './pages/AcademicsPage';
+import { AdminPage } from './pages/AdminPage';
 import { AdmissionsPage } from './pages/AdmissionsPage';
 import { AdmissionsStepsPage } from './pages/AdmissionsStepsPage';
 import { AlumniVisitorsPage } from './pages/AlumniVisitorsPage';
@@ -30,26 +32,66 @@ import { WaterfrontPage } from './pages/WaterfrontPage';
 
 const VALID_ROUTES = new Set<RoutePath>(Object.keys(ROUTE_TITLES) as RoutePath[]);
 
-function resolvePageTitle(pathname: string): string {
+class AppErrorBoundary extends Component<
+  { children: ReactNode },
+  { hasError: boolean; message: string }
+> {
+  constructor(props: { children: ReactNode }) {
+    super(props);
+    this.state = { hasError: false, message: '' };
+  }
+
+  static getDerivedStateFromError(error: Error) {
+    return { hasError: true, message: error.message || 'An unexpected error occurred.' };
+  }
+
+  componentDidCatch(error: Error, info: ErrorInfo) {
+    console.error('Application error:', error, info);
+  }
+
+  render() {
+    if (this.state.hasError) {
+      return (
+        <div className="min-h-screen flex items-center justify-center p-6 bg-light-surface text-slate-800">
+          <div className="max-w-md bg-white border border-slate-300 rounded-md p-6 flex flex-col gap-3">
+            <h1 className="font-headline text-headline-md text-[#0B2D63]">Something went wrong</h1>
+            <p className="font-body text-sm text-slate-600">{this.state.message}</p>
+            <button
+              type="button"
+              onClick={() => window.location.reload()}
+              className="self-start px-4 py-2 bg-[#0B2D63] text-white text-xs font-label rounded-sm cursor-pointer"
+            >
+              Reload Page
+            </button>
+          </div>
+        </div>
+      );
+    }
+    return this.props.children;
+  }
+}
+
+function resolvePageTitle(pathname: string, albums: MediaAlbum[]): string {
   if (VALID_ROUTES.has(pathname as RoutePath)) {
     return ROUTE_TITLES[pathname as RoutePath];
   }
   if (pathname.startsWith('/media/')) {
     const albumId = pathname.replace('/media/', '');
-    const album = MEDIA_ALBUMS.find((a) => a.id === albumId);
-    if (album) return `${album.title} | Media Gallery | Pakistan Marine Academy, Karachi`;
+    const album = albums.find((a) => a.id === albumId);
+    if (album) return `${album.title} | Media Centre | Pakistan Marine Academy, Karachi`;
     return 'Media Album | Pakistan Marine Academy, Karachi';
   }
   return ROUTE_TITLES['/'];
 }
 
 function AppShell() {
+  const { mediaAlbums } = useSiteData();
   const location = useLocation();
   const routerNavigate = useNavigate();
   const pendingSectionRef = useRef<string | null>(null);
 
   useEffect(() => {
-    document.title = resolvePageTitle(location.pathname);
+    document.title = resolvePageTitle(location.pathname, mediaAlbums);
 
     const targetId = pendingSectionRef.current;
     pendingSectionRef.current = null;
@@ -68,7 +110,7 @@ function AppShell() {
     }
 
     window.scrollTo(0, 0);
-  }, [location.pathname]);
+  }, [location.pathname, mediaAlbums]);
 
   const handleNavigate = useCallback(
     (to: AppDestination, sectionId?: string) => {
@@ -272,6 +314,14 @@ function AppShell() {
                 </PageTransition>
               }
             />
+            <Route
+              path="/admin"
+              element={
+                <PageTransition>
+                  <AdminPage onNavigate={handleNavigate} />
+                </PageTransition>
+              }
+            />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
         </AnimatePresence>
@@ -283,10 +333,14 @@ function AppShell() {
 
 export default function App() {
   return (
-    <MotionConfig reducedMotion="user">
-      <HashRouter>
-        <AppShell />
-      </HashRouter>
-    </MotionConfig>
+    <AppErrorBoundary>
+      <MotionConfig reducedMotion="user">
+        <SiteDataProvider>
+          <HashRouter>
+            <AppShell />
+          </HashRouter>
+        </SiteDataProvider>
+      </MotionConfig>
+    </AppErrorBoundary>
   );
 }

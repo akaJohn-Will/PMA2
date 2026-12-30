@@ -1,17 +1,13 @@
 /**
  * ============================================================================
- * PAKISTAN MARINE ACADEMY (PMA), KARACHI — CENTRALIZED EDITABLE DATA FILE
+ * PAKISTAN MARINE ACADEMY (PMA), KARACHI — CENTRALIZED DATA & DEFAULTS
  * ============================================================================
- * Non-technical guide: See CONTENT_EDITING_GUIDE.md in the project root.
- *
- * All website text, media slots, albums, downloads, video URL, house names,
- * social links, admission steps, facilities, and contact details live here.
- *
- * Notice: Items marked "awaiting verification" or "[PMA confirmation required]"
- * MUST be confirmed with official PMA authorities before public launch.
- * Generic maritime images inside /src/assets/images/ are ILLUSTRATIVE prototype
- * visuals and MUST be replaced with authorized PMA photography before launch.
+ * Live editable records are stored in Cloud Firestore and managed via /admin.
+ * This file supplies strongly-typed structures, static route metadata, and
+ * clean initial defaults used until an administrator saves live updates.
  */
+
+import { DEFAULT_ELIGIBILITY_RULES, EligibilityRuleConfig } from '../lib/eligibility';
 
 export type RoutePath =
   | '/'
@@ -34,61 +30,193 @@ export type RoutePath =
   | '/waterfront/fleet'
   | '/facilities'
   | '/media'
-  | '/downloads';
+  | '/downloads'
+  | '/admin';
 
-/** Helper type allowing dynamic album sub-routes such as `/media/passing-out-parades` */
 export type AppDestination = RoutePath | `/media/${string}`;
 
 /* ============================================================================
- * 1. SITE IDENTITY, DISCLAIMER & CONTACT DETAILS
+ * 1. CORE SITE IDENTITY, CONTACT, MAP & OPERATIONAL STATUS
  * ============================================================================ */
+export type ApplicationStatus = 'OPEN' | 'UPCOMING' | 'CLOSED';
+export type OperationalState = 'open' | 'limited' | 'closed' | 'maintenance';
+
+export interface SiteConfigData {
+  operationalStatusLabel: string;
+  operationalStatusState: OperationalState;
+  addressLine1: string;
+  addressLine2: string;
+  phone: string;
+  fax: string;
+  email: string;
+  hoursNote: string;
+  officialWebsiteUrl: string;
+  ntsWebsiteUrl: string;
+  youtubeUrl: string;
+  facebookUrl: string;
+  instagramUrl: string;
+  xUrl: string;
+  tiktokUrl: string;
+  mapUrl: string;
+  mapEmbedUrl: string;
+}
+
+export const DEFAULT_SITE_CONFIG: SiteConfigData = {
+  operationalStatusLabel: 'Operational Status: Open',
+  operationalStatusState: 'open',
+  addressLine1: 'Hawksbay Road, Mauripur',
+  addressLine2: 'Karachi-75780, Pakistan',
+  phone: '+92-21-99241201 to +92-21-99241205',
+  fax: '+92-21-99241206',
+  email: 'info@pakistanmarineacademy.edu.pk',
+  hoursNote: 'Confirm current public visiting & office hours with Academy administration.',
+  officialWebsiteUrl: 'https://pakistanmarineacademy.edu.pk/',
+  ntsWebsiteUrl: 'https://www.nts.org.pk/',
+  youtubeUrl: 'https://www.youtube.com/@PMAKhiOfficial',
+  facebookUrl: 'https://www.facebook.com/share/18yYvmLx5R/',
+  instagramUrl: '',
+  xUrl: '',
+  tiktokUrl: '',
+  mapUrl: 'https://www.google.com/maps/place/Pakistan+Marine+Academy/@24.866884,66.932723,9z/',
+  mapEmbedUrl: 'https://maps.google.com/maps?q=24.866884,66.932723&z=13&output=embed',
+};
+
 export const SITE_CONFIG = {
   shortName: 'PMA Karachi',
   fullName: 'Pakistan Marine Academy',
   locationShort: 'Karachi',
   ministryLine: 'Ministry of Maritime Affairs · Government of Pakistan',
-  disclaimer:
-    'Independent concept website for presentation and review. Not an official Pakistan Marine Academy website.',
-  officialWebsiteUrl: 'https://pakistanmarineacademy.edu.pk/',
-  ntsWebsiteUrl: 'https://www.nts.org.pk/',
+  officialWebsiteUrl: DEFAULT_SITE_CONFIG.officialWebsiteUrl,
+  ntsWebsiteUrl: DEFAULT_SITE_CONFIG.ntsWebsiteUrl,
   mottoPlaceholder:
     '[PMA confirmation required: Confirm official Academy motto and preferred tagline.]',
-  intakeBannerText: 'Cadet Admissions — Nautical Science & Marine Engineering (Verification Pending)',
+  intakeBannerText: 'Cadet Admissions — Nautical Science & Marine Engineering',
   contact: {
-    addressLine1: 'Hawksbay Road, Mauripur',
-    addressLine2: 'Karachi-75780, Pakistan',
-    phone: '+92-21-99241201 to +92-21-99241205',
-    fax: '+92-21-99241206',
-    email: 'info@pakistanmarineacademy.edu.pk',
-    hoursNote: '[PMA confirmation required: Current public visiting & office hours]',
+    addressLine1: DEFAULT_SITE_CONFIG.addressLine1,
+    addressLine2: DEFAULT_SITE_CONFIG.addressLine2,
+    phone: DEFAULT_SITE_CONFIG.phone,
+    fax: DEFAULT_SITE_CONFIG.fax,
+    email: DEFAULT_SITE_CONFIG.email,
+    hoursNote: DEFAULT_SITE_CONFIG.hoursNote,
   },
 } as const;
 
 /* ============================================================================
- * 2. HOMEPAGE HERO VIDEO (EDITABLE)
+ * 2. CENTRAL ADMISSION-CYCLE CONFIGURATION DEFAULTS
+ * ============================================================================ */
+export interface PetStandardItem {
+  id: string;
+  exercise: string;
+  requirement: string;
+  timeLimit: string;
+  notes?: string;
+}
+
+export interface ProspectusMeta {
+  title: string;
+  year: string;
+  description: string;
+  fileSize: string;
+  pdfUrl: string;
+  storagePath: string;
+  available: boolean;
+}
+
+export interface AdmissionCycleData {
+  cycleName: string;
+  cadetBatchLabel: string;
+  gp3BatchLabel: string;
+  applicationStatus: ApplicationStatus;
+  applicationUrl: string;
+  ageCutoffDate: string;
+  ntsCentres: string[];
+  petStandards: PetStandardItem[];
+  eligibilityRules: EligibilityRuleConfig;
+  prospectus: ProspectusMeta;
+}
+
+/** Project-owner-confirmed 10 NTS examination cities (initial editable list) */
+export const DEFAULT_NTS_CENTRES: string[] = [
+  'Abbottabad',
+  'Gwadar',
+  'Karachi',
+  'Lahore',
+  'Multan',
+  'Muzaffarabad',
+  'Peshawar',
+  'Quetta',
+  'Islamabad',
+  'Sukkur',
+];
+
+/** Project-owner-confirmed PET standards (editable per admission cycle) */
+export const DEFAULT_PET_STANDARDS: PetStandardItem[] = [
+  {
+    id: 'run',
+    exercise: '1.6 km Run',
+    requirement: 'Complete distance',
+    timeLimit: 'Within 8 minutes 30 seconds',
+  },
+  {
+    id: 'push-ups',
+    exercise: 'Push-Ups',
+    requirement: '15 repetitions',
+    timeLimit: 'In 2 minutes',
+  },
+  {
+    id: 'sit-ups',
+    exercise: 'Sit-Ups',
+    requirement: '15 repetitions',
+    timeLimit: 'In 2 minutes',
+  },
+  {
+    id: 'chin-ups',
+    exercise: 'Chin-Ups',
+    requirement: '2 repetitions',
+    timeLimit: 'In 2 minutes',
+  },
+];
+
+export const DEFAULT_PROSPECTUS: ProspectusMeta = {
+  title: 'Official Admission Prospectus',
+  year: '2026',
+  description:
+    'Official Pakistan Marine Academy prospectus detailing programs, academic standards, selection stages, and joining guidance.',
+  fileSize: '',
+  pdfUrl: '',
+  storagePath: '',
+  available: false,
+};
+
+export const DEFAULT_ADMISSION_CYCLE: AdmissionCycleData = {
+  cycleName: '2026 Admission Cycle',
+  cadetBatchLabel: 'Cadet Program (65th Batch)',
+  gp3BatchLabel: 'GP-III Seaman (43rd Batch)',
+  applicationStatus: 'OPEN',
+  applicationUrl: '',
+  ageCutoffDate: '2026-12-31',
+  ntsCentres: DEFAULT_NTS_CENTRES,
+  petStandards: DEFAULT_PET_STANDARDS,
+  eligibilityRules: DEFAULT_ELIGIBILITY_RULES,
+  prospectus: DEFAULT_PROSPECTUS,
+};
+
+/* ============================================================================
+ * 3. HOMEPAGE HERO VIDEO
  * ============================================================================ */
 export const HERO_VIDEO = {
-  /** Original owner-supplied URL */
   url: 'https://youtu.be/WnIF23Oi9vE?si=PhKdo8iGXOvLRr1Z',
-  /** YouTube Video ID extracted from the URL above */
   youtubeId: 'WnIF23Oi9vE',
-  /** Privacy-enhanced embed URL used in the hero background frame */
   embedUrl:
     'https://www.youtube-nocookie.com/embed/WnIF23Oi9vE?autoplay=1&mute=1&loop=1&playlist=WnIF23Oi9vE&controls=0&rel=0&modestbranding=1&playsinline=1&enablejsapi=1',
-  /** Privacy-enhanced interactive player URL for modal playback */
   playerEmbedUrl:
     'https://www.youtube-nocookie.com/embed/WnIF23Oi9vE?autoplay=1&rel=0&modestbranding=1&playsinline=1',
-  /** Note: Do not invent the video's title, publisher, or subject matter */
   note: 'Owner-supplied YouTube video reference. Verify playback rights and embedding permission prior to public release.',
 } as const;
 
 /* ============================================================================
- * 3. MEDIA SLOTS & ASSET INVENTORY (GENERIC ILLUSTRATIVE PROTOTYPE IMAGERY)
- * ============================================================================
- * Zero USMMA images are used. The images below are generated generic maritime
- * visuals intended strictly to illustrate layout during review. Replace `src`
- * with authorized PMA photographs before public release.
- */
+ * 4. ILLUSTRATIVE MEDIA ASSETS (NOT OFFICIAL PMA PHOTOGRAPHS)
+ * ============================================================================ */
 export const ILLUSTRATIVE_ASSETS = {
   campus: '/src/assets/images/maritime_campus_generic_1798586798142.jpg',
   bridgeSim: '/src/assets/images/bridge_simulator_generic_1798586798200.jpg',
@@ -117,152 +245,148 @@ export const ASSET_INVENTORY: Record<string, MediaSlot> = {
   heroCampus: {
     id: 'heroCampus',
     src: ILLUSTRATIVE_ASSETS.campus,
-    alt: 'Illustrative coastal maritime academy campus at golden hour (generic prototype image)',
+    alt: 'Illustrative coastal maritime academy campus at golden hour',
     slotLabel: 'Hero Fallback Image',
     purpose: 'Homepage hero fallback when YouTube video is paused or switched to still view',
     sourceUrl: 'Generated generic illustrative maritime artwork',
-    licenseStatus: 'Generic prototype image — replace with authorized PMA asset',
+    licenseStatus: 'Illustrative only — replace with authorized PMA asset',
     isIllustrative: true,
     replacementStatus: 'Illustrative generic maritime image — awaiting authorized PMA photo',
   },
   aboutCampus: {
     id: 'aboutCampus',
     src: ILLUSTRATIVE_ASSETS.campus,
-    alt: 'Illustrative coastal maritime academic block exterior (generic prototype image)',
+    alt: 'Illustrative coastal maritime academic block exterior',
     slotLabel: 'Campus Academic Block',
     purpose: 'Homepage About section and About PMA main hero image',
     sourceUrl: 'Generated generic illustrative maritime artwork',
-    licenseStatus: 'Generic prototype image — replace with authorized PMA asset',
+    licenseStatus: 'Illustrative only — replace with authorized PMA asset',
     isIllustrative: true,
     replacementStatus: 'Illustrative generic maritime image — awaiting authorized PMA photo',
   },
   bridgeSimulator: {
     id: 'bridgeSimulator',
     src: ILLUSTRATIVE_ASSETS.bridgeSim,
-    alt: 'Illustrative ship bridge simulator with curved horizon screen and radar consoles (generic prototype image)',
+    alt: 'Illustrative ship bridge simulator with curved horizon screen and radar consoles',
     slotLabel: 'Bridge & Navigation Simulator',
     purpose: 'Academics overview hero and Facilities simulator showcase',
     sourceUrl: 'Generated generic illustrative maritime artwork',
-    licenseStatus: 'Generic prototype image — replace with authorized PMA asset',
+    licenseStatus: 'Illustrative only — replace with authorized PMA asset',
     isIllustrative: true,
     replacementStatus: 'Illustrative generic maritime image — awaiting authorized PMA photo',
   },
   engineWorkshop: {
     id: 'engineWorkshop',
     src: ILLUSTRATIVE_ASSETS.engineWorkshop,
-    alt: 'Illustrative marine engineering diesel propulsion workshop (generic prototype image)',
+    alt: 'Illustrative marine engineering diesel propulsion workshop',
     slotLabel: 'Marine Engineering Workshop',
     purpose: 'Facilities engineering workshops and Marine Engineering showcase',
     sourceUrl: 'Generated generic illustrative maritime artwork',
-    licenseStatus: 'Generic prototype image — replace with authorized PMA asset',
+    licenseStatus: 'Illustrative only — replace with authorized PMA asset',
     isIllustrative: true,
     replacementStatus: 'Illustrative generic maritime image — awaiting authorized PMA photo',
   },
   graduationCadets: {
     id: 'graduationCadets',
     src: ILLUSTRATIVE_ASSETS.paradeGround,
-    alt: 'Illustrative ceremonial coastal parade ground and flagpole plaza at dawn (generic prototype image)',
+    alt: 'Illustrative ceremonial coastal parade ground and flagpole plaza at dawn',
     slotLabel: 'Admissions & Ceremonial Ground',
     purpose: 'Admissions overview hero image and showcase carousel slide',
     sourceUrl: 'Generated generic illustrative maritime artwork',
-    licenseStatus: 'Generic prototype image — replace with authorized PMA asset',
+    licenseStatus: 'Illustrative only — replace with authorized PMA asset',
     isIllustrative: true,
     replacementStatus: 'Illustrative generic maritime image — awaiting authorized PMA photo',
   },
   athleticsField: {
     id: 'athleticsField',
     src: ILLUSTRATIVE_ASSETS.paradeGround,
-    alt: 'Illustrative coastal parade and physical readiness grounds (generic prototype image)',
+    alt: 'Illustrative coastal parade and physical readiness grounds',
     slotLabel: 'Physical Training & Grounds',
     purpose: 'Athletics overview hero and homepage showcase carousel',
     sourceUrl: 'Generated generic illustrative maritime artwork',
-    licenseStatus: 'Generic prototype image — replace with authorized PMA asset',
+    licenseStatus: 'Illustrative only — replace with authorized PMA asset',
     isIllustrative: true,
     replacementStatus: 'Illustrative generic maritime image — awaiting authorized PMA photo',
   },
   cadetFormation: {
     id: 'cadetFormation',
     src: ILLUSTRATIVE_ASSETS.paradeGround,
-    alt: 'Illustrative maritime ceremonial parade square representing cadet life and drill (generic prototype image)',
+    alt: 'Illustrative maritime ceremonial parade square representing cadet life and drill',
     slotLabel: 'Cadet Life & Drill',
     purpose: 'Homepage Cadet Life preview, Cadet Life page, and Cadet Awards page',
     sourceUrl: 'Generated generic illustrative maritime artwork',
-    licenseStatus: 'Generic prototype image — replace with authorized PMA asset',
+    licenseStatus: 'Illustrative only — replace with authorized PMA asset',
     isIllustrative: true,
     replacementStatus: 'Illustrative generic maritime image — awaiting authorized PMA photo',
   },
   shipboardTraining: {
     id: 'shipboardTraining',
     src: ILLUSTRATIVE_ASSETS.vesselSea,
-    alt: 'Illustrative merchant cargo vessel sailing on open ocean at sunrise (generic prototype image)',
+    alt: 'Illustrative merchant cargo vessel sailing on open ocean at sunrise',
     slotLabel: 'Shipboard Training & Apprenticeship',
     purpose: 'Homepage Training preview, Shipboard Training & Apprenticeship pages',
     sourceUrl: 'Generated generic illustrative maritime artwork',
-    licenseStatus: 'Generic prototype image — replace with authorized PMA asset',
+    licenseStatus: 'Illustrative only — replace with authorized PMA asset',
     isIllustrative: true,
     replacementStatus: 'Illustrative generic maritime image — awaiting authorized PMA photo',
   },
   heritageBuilding: {
     id: 'heritageBuilding',
     src: ILLUSTRATIVE_ASSETS.campus,
-    alt: 'Illustrative maritime academy main building representing institutional heritage (generic prototype image)',
+    alt: 'Illustrative maritime academy main building representing institutional heritage',
     slotLabel: 'Leadership & Heritage',
     purpose: 'Leadership & History page feature card',
     sourceUrl: 'Generated generic illustrative maritime artwork',
-    licenseStatus: 'Generic prototype image — replace with authorized PMA asset',
+    licenseStatus: 'Illustrative only — replace with authorized PMA asset',
     isIllustrative: true,
     replacementStatus: 'Illustrative generic maritime image — awaiting authorized PMA photo',
   },
   campusLocation: {
     id: 'campusLocation',
     src: ILLUSTRATIVE_ASSETS.campus,
-    alt: 'Illustrative coastal academy grounds representing Karachi campus location (generic prototype image)',
+    alt: 'Illustrative coastal academy grounds representing Karachi campus location',
     slotLabel: 'Campus & Location',
     purpose: 'Campus & Location and Facilities hero images',
     sourceUrl: 'Generated generic illustrative maritime artwork',
-    licenseStatus: 'Generic prototype image — replace with authorized PMA asset',
+    licenseStatus: 'Illustrative only — replace with authorized PMA asset',
     isIllustrative: true,
     replacementStatus: 'Illustrative generic maritime image — awaiting authorized PMA photo',
   },
   libraryResources: {
     id: 'libraryResources',
     src: ILLUSTRATIVE_ASSETS.libraryHall,
-    alt: 'Illustrative university maritime library and study hall with coastal windows (generic prototype image)',
+    alt: 'Illustrative university maritime library and study hall with coastal windows',
     slotLabel: 'Academic Library',
     purpose: 'Programs & Course Catalog library section and Facilities library card',
     sourceUrl: 'Generated generic illustrative maritime artwork',
-    licenseStatus: 'Generic prototype image — replace with authorized PMA asset',
+    licenseStatus: 'Illustrative only — replace with authorized PMA asset',
     isIllustrative: true,
     replacementStatus: 'Illustrative generic maritime image — awaiting authorized PMA photo',
   },
   alumniVisitorsHero: {
     id: 'alumniVisitorsHero',
     src: ILLUSTRATIVE_ASSETS.libraryHall,
-    alt: 'Illustrative academy study and reception hall for visitors and alumni (generic prototype image)',
+    alt: 'Illustrative academy study and reception hall for visitors and alumni',
     slotLabel: 'Alumni & Visitors',
     purpose: 'Alumni, Parents & Visitor Guide hero image',
     sourceUrl: 'Generated generic illustrative maritime artwork',
-    licenseStatus: 'Generic prototype image — replace with authorized PMA asset',
+    licenseStatus: 'Illustrative only — replace with authorized PMA asset',
     isIllustrative: true,
     replacementStatus: 'Illustrative generic maritime image — awaiting authorized PMA photo',
   },
   sportsHighlight: {
     id: 'sportsHighlight',
     src: ILLUSTRATIVE_ASSETS.engineWorkshop,
-    alt: 'Illustrative maritime technical training and readiness showcase (generic prototype image)',
+    alt: 'Illustrative maritime technical training and readiness showcase',
     slotLabel: 'Training & Readiness',
     purpose: 'Sports highlight hero and homepage showcase carousel',
     sourceUrl: 'Generated generic illustrative maritime artwork',
-    licenseStatus: 'Generic prototype image — replace with authorized PMA asset',
+    licenseStatus: 'Illustrative only — replace with authorized PMA asset',
     isIllustrative: true,
     replacementStatus: 'Illustrative generic maritime image — awaiting authorized PMA photo',
   },
 };
 
-/**
- * Convenience string lookup mirroring original IMAGES structure
- * so existing page components remain structurally identical.
- */
 export const IMAGES = {
   heroCampus: ASSET_INVENTORY.heroCampus.src,
   aboutCampus: ASSET_INVENTORY.aboutCampus.src,
@@ -280,7 +404,7 @@ export const IMAGES = {
 } as const;
 
 /* ============================================================================
- * 4. NAVIGATION MENU — EXACT 8 MAIN NAVIGATION TABS & DROPDOWNS
+ * 5. NAVIGATION MENU — 8 MAIN NAVIGATION TABS & DROPDOWNS
  * ============================================================================ */
 export interface NavChildItem {
   label: string;
@@ -314,13 +438,16 @@ export const NAV_ITEMS: NavItemConfig[] = [
     to: '/admissions',
     matchPrefixes: ['/admissions'],
     children: [
-      { label: 'Admission Process', to: '/admissions/steps' },
+      { label: 'Admissions Overview', to: '/admissions' },
       { label: 'Eligibility Criteria', to: '/admissions', sectionId: 'eligibility' },
-      { label: 'Selection Process', to: '/admissions/steps', sectionId: 'selection' },
-      { label: 'Medical Requirements', to: '/admissions', sectionId: 'medical' },
-      { label: 'Merit Lists & Results', to: '/downloads', sectionId: 'merit-lists' },
-      { label: 'Scholarships & Financial Assistance', to: '/admissions', sectionId: 'scholarships' },
-      { label: 'Campus Visits', to: '/about/alumni-visitors', sectionId: 'visits' },
+      { label: 'Eligibility Checker', to: '/admissions', sectionId: 'eligibility-checker' },
+      { label: 'NTS Exam & Test Centres', to: '/admissions', sectionId: 'nts-exam' },
+      { label: 'Medical Examination', to: '/admissions', sectionId: 'medical' },
+      { label: 'PET Standards', to: '/admissions', sectionId: 'pet' },
+      { label: 'Interview', to: '/admissions', sectionId: 'interview' },
+      { label: 'Merit Lists & Joining', to: '/admissions', sectionId: 'merit-list' },
+      { label: 'Prospectus Download', to: '/admissions', sectionId: 'prospectus' },
+      { label: '8-Step Checklist', to: '/admissions/steps' },
       { label: 'Admissions Contact', to: '/admissions/apply' },
     ],
   },
@@ -342,14 +469,11 @@ export const NAV_ITEMS: NavItemConfig[] = [
     to: '/regimental-life',
     matchPrefixes: ['/regimental-life', '/athletics'],
     children: [
-      { label: 'Life at PMA', to: '/regimental-life', sectionId: 'overview' },
-      { label: 'Cadet Divisions & Houses', to: '/regimental-life', sectionId: 'houses' },
-      { label: 'Leadership & Ethics', to: '/regimental-life/honor-board', sectionId: 'leadership' },
-      { label: 'Cadet Uniforms', to: '/regimental-life', sectionId: 'uniforms' },
-      { label: 'Health Services', to: '/regimental-life', sectionId: 'health' },
-      { label: 'Counselling & Personal Development', to: '/regimental-life', sectionId: 'counselling' },
+      { label: 'Life at PMA', to: '/regimental-life', sectionId: 'life-at-pma' },
+      { label: 'Daily Schedule (Illustrative)', to: '/regimental-life', sectionId: 'daily-schedule' },
+      { label: 'Cadet Houses', to: '/regimental-life', sectionId: 'cadet-houses' },
+      { label: 'Cadet Leadership & Recognition', to: '/regimental-life/honor-board' },
       { label: 'Athletics & Sports', to: '/athletics' },
-      { label: 'Awards & Achievements', to: '/regimental-life/honor-board', sectionId: 'awards' },
     ],
   },
   {
@@ -360,7 +484,7 @@ export const NAV_ITEMS: NavItemConfig[] = [
       { label: 'Pre-Sea Training', to: '/sea-year', sectionId: 'pre-sea' },
       { label: 'Practical & Seamanship Training', to: '/sea-year', sectionId: 'practical' },
       { label: 'Shipboard Training & Apprenticeship', to: '/sea-year/vessels' },
-      { label: 'Simulator-Based Training', to: '/facilities', sectionId: 'bridge-sim' },
+      { label: 'Career Progression', to: '/sea-year', sectionId: 'career-progression' },
       { label: 'Safety & Survival Training', to: '/sea-year', sectionId: 'safety' },
       { label: 'Post-Sea Training', to: '/sea-year', sectionId: 'post-sea' },
     ],
@@ -388,14 +512,14 @@ export const NAV_ITEMS: NavItemConfig[] = [
     alignRight: true,
     children: [
       { label: 'All Media Albums', to: '/media' },
-      { label: 'Passing-Out Parades', to: '/media/passing-out-parades' },
-      { label: 'Training & Practical Activities', to: '/media/training-practical' },
-      { label: 'Sports & Athletics', to: '/media/sports-athletics' },
-      { label: 'Campus & Facilities', to: '/media/campus-facilities' },
-      { label: 'Official Visits & Events', to: '/media/official-visits' },
-      { label: 'Cadet Life', to: '/media/cadet-life' },
-      { label: 'Professional Training', to: '/media/professional-training' },
-      { label: 'Video Gallery', to: '/media/video-gallery' },
+      { label: 'Cadet Batches', to: '/media', sectionId: 'cadet-batches' },
+      { label: 'Passing-Out Ceremonies', to: '/media', sectionId: 'passing-out' },
+      { label: 'Life at PMA', to: '/media', sectionId: 'life-at-pma' },
+      { label: 'Cadet Houses', to: '/media', sectionId: 'cadet-houses' },
+      { label: 'Training & Academics', to: '/media', sectionId: 'training-academics' },
+      { label: 'Shipboard Training', to: '/media', sectionId: 'shipboard-training' },
+      { label: 'Sports & Athletics', to: '/media', sectionId: 'sports-athletics' },
+      { label: 'Official Events', to: '/media', sectionId: 'official-events' },
     ],
   },
   {
@@ -415,49 +539,155 @@ export const NAV_ITEMS: NavItemConfig[] = [
 ];
 
 /* ============================================================================
- * 5. CADET HOUSES / DIVISIONS (EDITABLE — VERIFY WITH PMA)
+ * 6. CADET HOUSES & EDITABLE DAILY SCHEDULE
  * ============================================================================ */
 export interface CadetHouse {
   name: string;
-  status: 'Reported in public sources' | 'Owner-provided — verify spelling & status';
+  status: string;
   note: string;
 }
 
 export const CADET_HOUSES: CadetHouse[] = [
   {
     name: 'Jinnah',
-    status: 'Reported in public sources',
-    note: 'House history, colour, motto, and achievements pending PMA verification.',
+    status: 'Editable House Entry',
+    note: 'House history, colour, motto, and achievements pending PMA confirmation.',
   },
   {
     name: 'Iqbal',
-    status: 'Reported in public sources',
-    note: 'House history, colour, motto, and achievements pending PMA verification.',
+    status: 'Editable House Entry',
+    note: 'House history, colour, motto, and achievements pending PMA confirmation.',
   },
   {
     name: 'Qasim',
-    status: 'Reported in public sources',
-    note: 'House history, colour, motto, and achievements pending PMA verification.',
+    status: 'Editable House Entry',
+    note: 'House history, colour, motto, and achievements pending PMA confirmation.',
   },
   {
     name: 'Tippu',
-    status: 'Reported in public sources',
-    note: 'House history, colour, motto, and achievements pending PMA verification.',
+    status: 'Editable House Entry',
+    note: 'House history, colour, motto, and achievements pending PMA confirmation.',
   },
   {
     name: 'Jauhar',
-    status: 'Reported in public sources',
-    note: 'House history, colour, motto, and achievements pending PMA verification.',
+    status: 'Editable House Entry',
+    note: 'House history, colour, motto, and achievements pending PMA confirmation.',
   },
   {
     name: 'Liaqat',
-    status: 'Owner-provided — verify spelling & status',
-    note: 'Additional house name supplied by project owner; confirm official list, spelling, and count with PMA.',
+    status: 'Editable House Entry',
+    note: 'Additional house name supplied by project owner; confirm official list and spelling with PMA.',
+  },
+];
+
+export interface DailyScheduleItem {
+  id: string;
+  time: string;
+  title: string;
+  description: string;
+}
+
+export const DAILY_SCHEDULE_DEFAULT: DailyScheduleItem[] = [
+  {
+    id: 'slot-1',
+    time: '05:30 (Illustrative)',
+    title: 'Morning Muster & Physical Training',
+    description:
+      'Illustrative morning conditioning and drill session. Replace with official PMA timetable once supplied.',
+  },
+  {
+    id: 'slot-2',
+    time: '07:00 (Illustrative)',
+    title: 'Breakfast & Morning Inspection',
+    description:
+      'Illustrative breakfast and house inspection period prior to academic parade.',
+  },
+  {
+    id: 'slot-3',
+    time: '08:00 (Illustrative)',
+    title: 'Academic Classes & Simulator Sessions',
+    description:
+      'Lectures in Nautical Science or Marine Engineering alongside bridge, GMDSS, and engineering simulator instruction.',
+  },
+  {
+    id: 'slot-4',
+    time: '13:00 (Illustrative)',
+    title: 'Midday Break & Mess',
+    description: 'Illustrative lunch and prayer break between academic and practical periods.',
+  },
+  {
+    id: 'slot-5',
+    time: '14:15 (Illustrative)',
+    title: 'Workshops, Laboratories & Seamanship',
+    description:
+      'Hands-on workshop practice, lab coursework, and practical seamanship sessions.',
+  },
+  {
+    id: 'slot-6',
+    time: '16:30 (Illustrative)',
+    title: 'Sports & Athletics Period',
+    description:
+      'Physical fitness, inter-house sports, and outdoor recreational training.',
+  },
+  {
+    id: 'slot-7',
+    time: '19:30 (Illustrative)',
+    title: 'Dinner & Evening Study Period',
+    description:
+      'Illustrative dinner followed by supervised evening study and preparation.',
+  },
+];
+
+/* Keep legacy DAILY_SCHEDULE alias for compatibility */
+export const DAILY_SCHEDULE = DAILY_SCHEDULE_DEFAULT.map((s) => ({
+  time: s.time,
+  task: `${s.title} — ${s.description}`,
+}));
+
+/* ============================================================================
+ * 7. MERCHANT NAVY CAREER PROGRESSION
+ * ============================================================================ */
+export interface CareerRankStep {
+  rank: number;
+  title: string;
+  summary: string;
+}
+
+export const NAUTICAL_DECK_PROGRESSION: CareerRankStep[] = [
+  {
+    rank: 1,
+    title: 'Deck Cadet',
+    summary:
+      'Initial shipboard training phase following pre-sea education, accumulating supervised bridge watchkeeping and deck sea service.',
+  },
+  {
+    rank: 2,
+    title: 'Third Officer',
+    summary:
+      'Junior officer of the watch (OOW) responsible for navigation watchkeeping, safety equipment checks, and emergency station duties.',
+  },
+  {
+    rank: 3,
+    title: 'Second Officer',
+    summary:
+      'Navigation officer overseeing passage planning, nautical charts, publications, bridge instruments, and watchkeeping duties.',
+  },
+  {
+    rank: 4,
+    title: 'Chief Officer',
+    summary:
+      'Senior deck officer managing cargo operations, vessel stability, deck crew leadership, maintenance, and shipboard safety.',
+  },
+  {
+    rank: 5,
+    title: 'Master (Captain)',
+    summary:
+      'Overall command of the vessel, crew, cargo, navigation, maritime compliance, and safe operations at sea.',
   },
 ];
 
 /* ============================================================================
- * 6. ACADEMIC PROGRAMS & DEPARTMENTS
+ * 8. ACADEMIC PROGRAMS & DEPARTMENTS
  * ============================================================================ */
 export interface AcademicProgram {
   id: string;
@@ -484,7 +714,7 @@ export const ACADEMIC_PROGRAMS: AcademicProgram[] = [
     icon: 'explore',
     durationMeta: '2 Years · Residential Pre-Sea',
     eligibilitySummary:
-      'Unmarried male Pakistani citizens; FSc Pre-Engineering / A-Level equivalent (Physics, Chemistry, Mathematics) per current intake circular; STCW medical fitness.',
+      'Unmarried male Pakistani citizens; F.Sc Pre-Engineering / A-Level equivalent (Maths, Physics, Chemistry) per current intake circular; STCW medical fitness.',
     admissionsScopeNote: 'Uses the Cadet Nautical Science & Marine Engineering NTS admission process.',
   },
   {
@@ -498,7 +728,7 @@ export const ACADEMIC_PROGRAMS: AcademicProgram[] = [
     icon: 'engineering',
     durationMeta: '2 Years · Residential Pre-Sea',
     eligibilitySummary:
-      'Unmarried male Pakistani citizens; FSc Pre-Engineering / A-Level equivalent (Physics, Chemistry, Mathematics) per current intake circular; STCW medical fitness.',
+      'Unmarried male Pakistani citizens; F.Sc Pre-Engineering / A-Level equivalent (Maths, Physics, Chemistry) per current intake circular; STCW medical fitness.',
     admissionsScopeNote: 'Uses the Cadet Nautical Science & Marine Engineering NTS admission process.',
   },
   {
@@ -512,7 +742,7 @@ export const ACADEMIC_PROGRAMS: AcademicProgram[] = [
     icon: 'anchor',
     durationMeta: 'Confirm current duration with PMA',
     eligibilitySummary:
-      'Male Pakistani citizens; SSC (Matriculation) or equivalent, age 18–25, medically fit with normal colour vision — verify against latest circular.',
+      'Male Pakistani citizens; Matriculation / SSC or equivalent — verify age, marks, and medical criteria against the latest official circular.',
     admissionsScopeNote:
       'Separate admission procedure from Cadet Nautical Science & Marine Engineering.',
   },
@@ -574,14 +804,8 @@ export const TRAINING_PROGRESSION = [
 ];
 
 /* ============================================================================
- * 7. ADMISSIONS — CADET NAUTICAL SCIENCE & MARINE ENGINEERING ONLY
- * ============================================================================
- * IMPORTANT:
- * - Applies specifically to Cadet Nautical Science & Cadet Marine Engineering.
- * - Does NOT automatically apply to GP-III.
- * - PET (Physical Efficiency Test) is deliberately EXCLUDED from the 8 steps
- *   below and documented in its OWN separate selection-stage object.
- */
+ * 9. ADMISSIONS — 8-STEP BLOCK (PET DELIBERATELY EXCLUDED)
+ * ============================================================================ */
 export interface AdmissionStep {
   number: number;
   title: string;
@@ -616,9 +840,8 @@ export const ADMISSION_STEPS: AdmissionStep[] = [
     number: 4,
     title: 'Admit / Roll-Number Slip',
     overviewDesc:
-      'Generally issued approximately 1.5 to 2 weeks before the examination (approximate owner-supplied timeline; not a guaranteed official rule).',
-    checklistDesc: 'Download/print roll-number slip ~1.5–2 weeks before exam (approx.).',
-    note: 'Approximate owner-supplied timeline',
+      'Generally issued approximately 1.5 to 2 weeks before the examination (approximate timeline; official NTS schedule always governs).',
+    checklistDesc: 'Download/print roll-number slip before the exam date.',
   },
   {
     number: 5,
@@ -646,17 +869,12 @@ export const ADMISSION_STEPS: AdmissionStep[] = [
     title: 'Joining & Reporting Instructions',
     overviewDesc:
       'Selected candidates report and join Pakistan Marine Academy according to PMA’s official call letter and joining instructions.',
-    checklistDesc: '[Editable slot] Follow official reporting dates & documentation checklist.',
-    note: 'Placeholder wording pending official intake circular',
+    checklistDesc: 'Follow official reporting dates & documentation checklist.',
   },
 ];
 
-/**
- * SEPARATE SELECTION STAGE: PET & INTERVIEW
- * Kept strictly separate from the 8-step block above per project requirements.
- */
 export const PET_INTERVIEW_STAGE = {
-  heading: 'Separate Selection Stage: Physical Efficiency Test (PET) & Interview',
+  heading: 'Physical Efficiency Test (PET) & Interview',
   appliesTo: 'Cadet Nautical Science & Cadet Marine Engineering Only',
   summary:
     'Candidates who pass the required medical fitness examination proceed to the Physical Efficiency Test (PET) and personal interview. PET and interview are usually scheduled at the same selection centre and often on the same date; in some cases, the interview may take place the following day after PET.',
@@ -666,23 +884,10 @@ export const PET_INTERVIEW_STAGE = {
     'Triggered after qualifying the NTS entrance examination and passing the required medical examination.',
     'PET and interview are usually conducted at the same selection centre.',
     'Interview is often held on the same date as PET, or on the following day in some cases.',
-    'Exact standards, reporting time, venue, and required kit must be confirmed from the official call letter.',
+    'Exact reporting time, venue, and required kit must be confirmed from the official call letter.',
   ],
 };
 
-/**
- * NTS TEST CENTRES — Editable Placeholder + Historical Reference Note
- */
-export const NTS_TEST_CENTRES = {
-  placeholderNotice:
-    '[PMA confirmation required: Current NTS entrance examination centres and locations.]',
-  historicalReferenceNote:
-    'Note: Previously published PMA admission forms referenced major cities including Karachi, Lahore, Islamabad, Peshawar, Quetta, Multan, Sukkur, Abbottabad, Muzaffarabad (AJK), and Gwadar. Final active test centres vary by intake cycle and must be verified against the official current NTS/PMA advertisement.',
-};
-
-/**
- * SEPARATE GP-III ADMISSION NOTICE
- */
 export const GP_III_ADMISSIONS_NOTICE = {
   heading: 'GP-III Admissions (Separate Procedure)',
   summary:
@@ -692,7 +897,7 @@ export const GP_III_ADMISSIONS_NOTICE = {
 };
 
 /* ============================================================================
- * 8. NEWS, NOTICES, MERIT LISTS & CATEGORIZED DOWNLOADS
+ * 10. NEWS, NOTICES & CATEGORIZED DOWNLOADS
  * ============================================================================ */
 export type NewsCategory = 'all' | 'admissions' | 'academy' | 'downloads';
 
@@ -709,13 +914,13 @@ export interface NewsItem {
 export const NEWS_ITEMS: NewsItem[] = [
   {
     id: 'official-intake-placeholder',
-    date: 'Verification Pending',
+    date: 'Active Cycle',
     title: 'Cadet Admissions Notice (Nautical Science & Marine Engineering)',
     summary:
       'Editable slot for the latest official PMA Cadet Batch intake advertisement, schedule, and NTS registration details.',
     fullText:
-      'This is an editable presentation placeholder. No specific intake deadline or advertisement is fabricated here. Replace this entry in src/data/pmaData.ts with the verified official Pakistan Marine Academy admission circular once released for the active batch.',
-    audienceLabel: 'Status: Awaiting official notice',
+      'Replace this notice with the verified official Pakistan Marine Academy admission circular once released for the active batch.',
+    audienceLabel: 'Admissions Update',
     category: 'admissions',
   },
   {
@@ -723,10 +928,10 @@ export const NEWS_ITEMS: NewsItem[] = [
     date: 'Verification Pending',
     title: 'Final Merit Lists & Joining Letters',
     summary:
-      'Editable slot for official PMA merit lists (e.g. Cadet Nautical Science, Marine Engineering, and GP-III cohorts).',
+      'Editable slot for official PMA merit lists (Cadet Nautical Science, Marine Engineering, and GP-III cohorts).',
     fullText:
-      'Public records indicate PMA publishes batch merit lists and admission letters on pakistanmarineacademy.edu.pk. For accuracy in this independent concept website, specific PDFs are not mirrored here. Add verified official URLs or authorized files in src/data/pmaData.ts when ready.',
-    audienceLabel: 'Status: Awaiting official document',
+      'Official batch merit lists and admission letters are published via pakistanmarineacademy.edu.pk. Add verified official links or authorized PDFs via the Downloads section or Admin CMS.',
+    audienceLabel: 'Status: Awaiting Official PDF',
     category: 'admissions',
   },
   {
@@ -736,8 +941,8 @@ export const NEWS_ITEMS: NewsItem[] = [
     summary:
       'Editable slot for verified press releases, passing-out parade announcements, and Ministry of Maritime Affairs notices.',
     fullText:
-      'Use this slot to publish verified announcements, official ceremony dates, and academy news released by Pakistan Marine Academy or the Federal Ministry of Maritime Affairs. Do not publish unverified dates or quotes.',
-    audienceLabel: 'Status: Editable placeholder',
+      'Publish verified announcements, official ceremony dates, and academy news released by Pakistan Marine Academy or the Federal Ministry of Maritime Affairs here.',
+    audienceLabel: 'Academy Notice',
     category: 'academy',
   },
   {
@@ -747,7 +952,7 @@ export const NEWS_ITEMS: NewsItem[] = [
     summary:
       'Editable slot for official GP-III intake notices and post-sea professional course calendars.',
     fullText:
-      'Because GP-III and post-sea courses operate on a separate schedule from the Cadet Nautical Science and Marine Engineering intake, place verified STW circulars and course calendars here.',
+      'Because GP-III and post-sea courses operate on a separate schedule from the Cadet intake, place verified STW circulars and course calendars here.',
     audienceLabel: 'Status: Awaiting official notice',
     category: 'downloads',
   },
@@ -759,7 +964,7 @@ export const NEWS_ITEMS: NewsItem[] = [
       'Editable slot for verified updates relevant to graduates, parents, and maritime industry partners.',
     fullText:
       'Replace this placeholder with verified announcements concerning alumni gatherings, industry seminars, or parent visitor guidelines approved by Pakistan Marine Academy.',
-    audienceLabel: 'Status: Editable placeholder',
+    audienceLabel: 'Community Notice',
     category: 'academy',
   },
 ];
@@ -829,7 +1034,7 @@ export interface DownloadItem {
   sectionId: DownloadSectionId;
   title: string;
   category: string;
-  status: 'Awaiting official document' | 'Available';
+  status: 'Awaiting Official PDF' | 'Available';
   href: string;
   description: string;
 }
@@ -840,7 +1045,7 @@ export const DOWNLOAD_ITEMS: DownloadItem[] = [
     sectionId: 'advertisements',
     title: 'Cadet Batch Admission Advertisement (Nautical Science & Marine Engineering)',
     category: 'Admission Advertisements',
-    status: 'Awaiting official document',
+    status: 'Awaiting Official PDF',
     href: '',
     description: 'Attach the verified current-batch intake advertisement PDF or official announcement link.',
   },
@@ -849,7 +1054,7 @@ export const DOWNLOAD_ITEMS: DownloadItem[] = [
     sectionId: 'advertisements',
     title: 'GP-III Intake Advertisement (Seamen Training Wing — Separate Process)',
     category: 'Admission Advertisements',
-    status: 'Awaiting official document',
+    status: 'Awaiting Official PDF',
     href: '',
     description: 'Separate from cadet admissions; upload verified GP-III advertisement when released.',
   },
@@ -858,7 +1063,7 @@ export const DOWNLOAD_ITEMS: DownloadItem[] = [
     sectionId: 'forms',
     title: 'Cadet Application Form (Nautical Science & Marine Engineering)',
     category: 'Prospectus & Application Forms',
-    status: 'Awaiting official document',
+    status: 'Awaiting Official PDF',
     href: '',
     description: 'Attach the verified current-batch PDF or official NTS application portal URL.',
   },
@@ -867,16 +1072,16 @@ export const DOWNLOAD_ITEMS: DownloadItem[] = [
     sectionId: 'forms',
     title: 'Official Academy Prospectus / Information Brochure',
     category: 'Prospectus & Application Forms',
-    status: 'Awaiting official document',
+    status: 'Awaiting Official PDF',
     href: '',
-    description: 'Upload the official PMA prospectus once authorized for publication.',
+    description: 'Manage the downloadable prospectus PDF from the Admin Dashboard.',
   },
   {
     id: 'dl-gp3-form',
     sectionId: 'forms',
     title: 'GP-III & Post-Sea Training Application Forms (STW)',
     category: 'Prospectus & Application Forms',
-    status: 'Awaiting official document',
+    status: 'Awaiting Official PDF',
     href: '',
     description: 'Separate Seamen Training Wing application forms — awaiting official document.',
   },
@@ -885,7 +1090,7 @@ export const DOWNLOAD_ITEMS: DownloadItem[] = [
     sectionId: 'merit-lists',
     title: 'Selected Candidates Final Merit List',
     category: 'Merit Lists & Joining Letters',
-    status: 'Awaiting official document',
+    status: 'Awaiting Official PDF',
     href: '',
     description: 'Link verified official merit list PDFs released on pakistanmarineacademy.edu.pk.',
   },
@@ -894,7 +1099,7 @@ export const DOWNLOAD_ITEMS: DownloadItem[] = [
     sectionId: 'merit-lists',
     title: 'Joining & Reporting Instructions Template',
     category: 'Merit Lists & Joining Letters',
-    status: 'Awaiting official document',
+    status: 'Awaiting Official PDF',
     href: '',
     description: 'Placeholder for official joining instructions issued alongside call letters.',
   },
@@ -903,7 +1108,7 @@ export const DOWNLOAD_ITEMS: DownloadItem[] = [
     sectionId: 'curricula',
     title: 'Academic Calendar & Associate Degree Syllabus Outlines',
     category: 'Course Curricula',
-    status: 'Awaiting official document',
+    status: 'Awaiting Official PDF',
     href: '',
     description: 'Placeholder for current semester calendar and NED-affiliated course outlines.',
   },
@@ -912,7 +1117,7 @@ export const DOWNLOAD_ITEMS: DownloadItem[] = [
     sectionId: 'curricula',
     title: 'GP-III & Post-Sea Course Curriculum Guide',
     category: 'Course Curricula',
-    status: 'Awaiting official document',
+    status: 'Awaiting Official PDF',
     href: '',
     description: 'Confirm current syllabus structure and duration with the Seamen Training Wing.',
   },
@@ -921,7 +1126,7 @@ export const DOWNLOAD_ITEMS: DownloadItem[] = [
     sectionId: 'training-docs',
     title: 'Medical & STCW Fitness Guidelines',
     category: 'Training Documents',
-    status: 'Awaiting official document',
+    status: 'Awaiting Official PDF',
     href: '',
     description: 'Placeholder for official medical fitness instructions issued with call letters.',
   },
@@ -930,7 +1135,7 @@ export const DOWNLOAD_ITEMS: DownloadItem[] = [
     sectionId: 'training-docs',
     title: 'Shipboard / Workshop Apprenticeship Guidance',
     category: 'Training Documents',
-    status: 'Awaiting official document',
+    status: 'Awaiting Official PDF',
     href: '',
     description: 'Placeholder for verified sea-time and workshop training documentation.',
   },
@@ -939,15 +1144,27 @@ export const DOWNLOAD_ITEMS: DownloadItem[] = [
     sectionId: 'notices',
     title: 'Current Official Academy Notices & Circulars',
     category: 'Official Notices',
-    status: 'Awaiting official document',
+    status: 'Awaiting Official PDF',
     href: '',
     description: 'Replace with verified PDF circulars issued by PMA administration.',
   },
 ];
 
 /* ============================================================================
- * 9. MEDIA GALLERY & ALBUM-BASED ARCHITECTURE (ILLUSTRATIVE PROTOTYPE DATA)
+ * 11. MEDIA CENTRE — ALBUM CATEGORIES & DEFAULT ALBUMS (NO INVENTED BATCH MEDIA)
  * ============================================================================ */
+export const MEDIA_CATEGORIES = [
+  'Cadet Batches',
+  'Passing-Out Ceremonies',
+  'Life at PMA',
+  'Cadet Houses',
+  'Training & Academics',
+  'Shipboard Training',
+  'Sports & Athletics',
+  'Official Events',
+] as const;
+
+export type MediaCategory = (typeof MEDIA_CATEGORIES)[number];
 export type MediaItemType = 'photo' | 'video';
 
 export interface MediaGalleryItem {
@@ -956,297 +1173,200 @@ export interface MediaGalleryItem {
   title: string;
   caption: string;
   alt: string;
-  src: string;
+  url: string;
+  storagePath?: string;
   youtubeId?: string;
   dateLabel: string;
   isIllustrative: boolean;
+  sortOrder?: number;
 }
 
 export interface MediaAlbum {
   id: string;
   title: string;
-  category: 'Photos' | 'Videos';
+  category: MediaCategory;
   description: string;
+  batchId?: string;
   eventDate: string;
-  coverImage: string;
-  coverAlt: string;
+  coverUrl: string;
+  coverStoragePath?: string;
   isIllustrative: boolean;
   published: boolean;
-  items: MediaGalleryItem[];
+  photoCount: number;
+  videoCount: number;
+  sortOrder?: number;
 }
 
-export const MEDIA_ALBUMS: MediaAlbum[] = [
+export const DEFAULT_MEDIA_ALBUMS: MediaAlbum[] = [
   {
-    id: 'passing-out-parades',
-    title: 'Passing-Out Parades',
-    category: 'Photos',
-    description:
-      'Album slot for authorized passing-out parade and ceremonial commissioning photography at PMA Karachi.',
-    eventDate: 'Date pending official archive',
-    coverImage: ILLUSTRATIVE_ASSETS.paradeGround,
-    coverAlt: 'Illustrative coastal ceremonial parade ground at dawn',
+    id: '65th-cadet-batch',
+    title: '65th Cadet Batch',
+    category: 'Cadet Batches',
+    description: 'Album reserved for official photography and videos of the 65th Cadet Batch.',
+    batchId: '65th Cadet Batch',
+    eventDate: '',
+    coverUrl: ILLUSTRATIVE_ASSETS.paradeGround,
     isIllustrative: true,
     published: true,
-    items: [
-      {
-        id: 'pop-1',
-        type: 'photo',
-        title: 'Ceremonial Parade Ground (Illustrative Slot)',
-        caption:
-          'Generic illustrative maritime parade ground image. Replace with authorized PMA passing-out parade photographs.',
-        alt: 'Empty coastal ceremonial parade ground with flagpole plaza at dawn (illustrative image)',
-        src: ILLUSTRATIVE_ASSETS.paradeGround,
-        dateLabel: 'Awaiting official date',
-        isIllustrative: true,
-      },
-      {
-        id: 'pop-2',
-        type: 'photo',
-        title: 'Campus Ceremonial Approach (Illustrative Slot)',
-        caption:
-          'Generic illustrative coastal maritime campus image reserved for passing-out parade coverage.',
-        alt: 'Coastal maritime academy campus at golden hour (illustrative image)',
-        src: ILLUSTRATIVE_ASSETS.campus,
-        dateLabel: 'Awaiting official date',
-        isIllustrative: true,
-      },
-    ],
+    photoCount: 0,
+    videoCount: 0,
+    sortOrder: 1,
   },
   {
-    id: 'training-practical',
-    title: 'Training & Practical Activities',
-    category: 'Photos',
-    description:
-      'Album slot for authorized simulator exercises, engineering workshops, seamanship practice, and STCW drills.',
-    eventDate: 'Date pending official archive',
-    coverImage: ILLUSTRATIVE_ASSETS.bridgeSim,
-    coverAlt: 'Illustrative ship bridge simulator console view',
+    id: '64th-cadet-batch',
+    title: '64th Cadet Batch',
+    category: 'Cadet Batches',
+    description: 'Album reserved for official photography and videos of the 64th Cadet Batch.',
+    batchId: '64th Cadet Batch',
+    eventDate: '',
+    coverUrl: ILLUSTRATIVE_ASSETS.campus,
     isIllustrative: true,
     published: true,
-    items: [
-      {
-        id: 'tp-1',
-        type: 'photo',
-        title: 'Bridge Simulator Environment (Illustrative Slot)',
-        caption:
-          'Generic illustrative full-mission bridge simulator image. Replace with authorized PMA simulator room photography.',
-        alt: 'Ship bridge simulator with curved horizon projection screen and radar consoles (illustrative image)',
-        src: ILLUSTRATIVE_ASSETS.bridgeSim,
-        dateLabel: 'Awaiting official date',
-        isIllustrative: true,
-      },
-      {
-        id: 'tp-2',
-        type: 'photo',
-        title: 'Diesel Propulsion Workshop (Illustrative Slot)',
-        caption:
-          'Generic illustrative marine engineering workshop image. Replace with authorized PMA workshop photography.',
-        alt: 'Marine engineering diesel propulsion training workshop interior (illustrative image)',
-        src: ILLUSTRATIVE_ASSETS.engineWorkshop,
-        dateLabel: 'Awaiting official date',
-        isIllustrative: true,
-      },
-    ],
+    photoCount: 0,
+    videoCount: 0,
+    sortOrder: 2,
   },
   {
-    id: 'sports-athletics',
+    id: '63rd-cadet-batch',
+    title: '63rd Cadet Batch',
+    category: 'Cadet Batches',
+    description: 'Album reserved for official photography and videos of the 63rd Cadet Batch.',
+    batchId: '63rd Cadet Batch',
+    eventDate: '',
+    coverUrl: ILLUSTRATIVE_ASSETS.paradeGround,
+    isIllustrative: true,
+    published: true,
+    photoCount: 0,
+    videoCount: 0,
+    sortOrder: 3,
+  },
+  {
+    id: 'passing-out-ceremonies',
+    title: 'Passing-Out Ceremonies',
+    category: 'Passing-Out Ceremonies',
+    description: 'Authorized passing-out parade and ceremonial commissioning highlights at PMA Karachi.',
+    eventDate: '',
+    coverUrl: ILLUSTRATIVE_ASSETS.paradeGround,
+    isIllustrative: true,
+    published: true,
+    photoCount: 0,
+    videoCount: 0,
+    sortOrder: 4,
+  },
+  {
+    id: 'life-at-pma',
+    title: 'Life at PMA',
+    category: 'Life at PMA',
+    description: 'Daily residential life, discipline, classrooms, and campus camaraderie.',
+    eventDate: '',
+    coverUrl: ILLUSTRATIVE_ASSETS.libraryHall,
+    isIllustrative: true,
+    published: true,
+    photoCount: 0,
+    videoCount: 0,
+    sortOrder: 5,
+  },
+  {
+    id: 'cadet-houses-album',
+    title: 'Cadet Houses',
+    category: 'Cadet Houses',
+    description: 'Photography and video slots for Jinnah, Iqbal, Qasim, Tippu, Jauhar, and Liaqat Houses.',
+    eventDate: '',
+    coverUrl: ILLUSTRATIVE_ASSETS.campus,
+    isIllustrative: true,
+    published: true,
+    photoCount: 0,
+    videoCount: 0,
+    sortOrder: 6,
+  },
+  {
+    id: 'training-and-academics',
+    title: 'Training & Academics',
+    category: 'Training & Academics',
+    description: 'Navigation simulators, engineering workshops, labs, and STCW classroom training.',
+    eventDate: '',
+    coverUrl: ILLUSTRATIVE_ASSETS.bridgeSim,
+    isIllustrative: true,
+    published: true,
+    photoCount: 1,
+    videoCount: 0,
+    sortOrder: 7,
+  },
+  {
+    id: 'shipboard-training-album',
+    title: 'Shipboard Training',
+    category: 'Shipboard Training',
+    description: 'Illustrative and future authorized media for sea service and apprenticeship training.',
+    eventDate: '',
+    coverUrl: ILLUSTRATIVE_ASSETS.vesselSea,
+    isIllustrative: true,
+    published: true,
+    photoCount: 0,
+    videoCount: 0,
+    sortOrder: 8,
+  },
+  {
+    id: 'sports-and-athletics',
     title: 'Sports & Athletics',
-    category: 'Photos',
-    description:
-      'Album slot for authorized inter-house athletics, physical conditioning, and aquatic readiness activities.',
-    eventDate: 'Date pending official archive',
-    coverImage: ILLUSTRATIVE_ASSETS.paradeGround,
-    coverAlt: 'Illustrative coastal grounds representing physical training area',
+    category: 'Sports & Athletics',
+    description: 'Physical readiness training, grounds, and inter-house athletics coverage.',
+    eventDate: '',
+    coverUrl: ILLUSTRATIVE_ASSETS.paradeGround,
     isIllustrative: true,
     published: true,
-    items: [
-      {
-        id: 'sa-1',
-        type: 'photo',
-        title: 'Outdoor Grounds & Conditioning Area (Illustrative Slot)',
-        caption:
-          'Generic illustrative coastal grounds image. Replace with verified PMA sports grounds and athletics event photography.',
-        alt: 'Coastal parade and outdoor fitness grounds at dawn (illustrative image)',
-        src: ILLUSTRATIVE_ASSETS.paradeGround,
-        dateLabel: 'Awaiting official date',
-        isIllustrative: true,
-      },
-    ],
+    photoCount: 0,
+    videoCount: 0,
+    sortOrder: 9,
   },
   {
-    id: 'campus-facilities',
-    title: 'Campus & Facilities',
-    category: 'Photos',
-    description:
-      'Album slot for academic blocks, simulators, library, workshops, and accommodation at Hawksbay Road, Karachi.',
-    eventDate: 'Date pending official archive',
-    coverImage: ILLUSTRATIVE_ASSETS.campus,
-    coverAlt: 'Illustrative coastal maritime academy campus exterior',
+    id: 'official-events',
+    title: 'Official Events',
+    category: 'Official Events',
+    description: 'Official visits, seminars, and Ministry of Maritime Affairs events.',
+    eventDate: '',
+    coverUrl: ILLUSTRATIVE_ASSETS.libraryHall,
     isIllustrative: true,
     published: true,
-    items: [
-      {
-        id: 'cf-1',
-        type: 'photo',
-        title: 'Academic Block Exterior (Illustrative Slot)',
-        caption:
-          'Generic illustrative coastal academy exterior. Replace with authorized photography of PMA Hawksbay Road campus.',
-        alt: 'Coastal maritime academy campus buildings at golden hour (illustrative image)',
-        src: ILLUSTRATIVE_ASSETS.campus,
-        dateLabel: 'Awaiting official date',
-        isIllustrative: true,
-      },
-      {
-        id: 'cf-2',
-        type: 'photo',
-        title: 'Library & Study Hall (Illustrative Slot)',
-        caption:
-          'Generic illustrative maritime study hall image. Replace with authorized PMA library photographs.',
-        alt: 'University maritime library and study hall with coastal windows (illustrative image)',
-        src: ILLUSTRATIVE_ASSETS.libraryHall,
-        dateLabel: 'Awaiting official date',
-        isIllustrative: true,
-      },
-      {
-        id: 'cf-3',
-        type: 'photo',
-        title: 'Marine Engineering Workshop (Illustrative Slot)',
-        caption:
-          'Generic illustrative engineering training hall image. Replace with authorized PMA facility photos.',
-        alt: 'Marine engineering training workshop with diesel propulsion machinery (illustrative image)',
-        src: ILLUSTRATIVE_ASSETS.engineWorkshop,
-        dateLabel: 'Awaiting official date',
-        isIllustrative: true,
-      },
-    ],
-  },
-  {
-    id: 'official-visits',
-    title: 'Official Visits & Events',
-    category: 'Photos',
-    description:
-      'Album slot for verified delegations, Ministry of Maritime Affairs visits, and institutional seminars.',
-    eventDate: 'Date pending official archive',
-    coverImage: ILLUSTRATIVE_ASSETS.libraryHall,
-    coverAlt: 'Illustrative academy reception and seminar hall',
-    isIllustrative: true,
-    published: true,
-    items: [
-      {
-        id: 'ov-1',
-        type: 'photo',
-        title: 'Conference & Study Facility (Illustrative Slot)',
-        caption:
-          'Generic illustrative interior reserved for authorized coverage of official visits and institutional seminars.',
-        alt: 'Bright coastal academy study and meeting hall (illustrative image)',
-        src: ILLUSTRATIVE_ASSETS.libraryHall,
-        dateLabel: 'Awaiting official date',
-        isIllustrative: true,
-      },
-    ],
-  },
-  {
-    id: 'cadet-life',
-    title: 'Cadet Life',
-    category: 'Photos',
-    description:
-      'Album slot for residential life, cadet houses, classroom study, and routine campus activities.',
-    eventDate: 'Date pending official archive',
-    coverImage: ILLUSTRATIVE_ASSETS.paradeGround,
-    coverAlt: 'Illustrative academy campus courtyard and plaza',
-    isIllustrative: true,
-    published: true,
-    items: [
-      {
-        id: 'cl-1',
-        type: 'photo',
-        title: 'Morning Grounds (Illustrative Slot)',
-        caption:
-          'Generic illustrative coastal plaza image. Replace with authorized PMA cadet life photographs.',
-        alt: 'Coastal maritime academy plaza at dawn (illustrative image)',
-        src: ILLUSTRATIVE_ASSETS.paradeGround,
-        dateLabel: 'Awaiting official date',
-        isIllustrative: true,
-      },
-      {
-        id: 'cl-2',
-        type: 'photo',
-        title: 'Study Hall Environment (Illustrative Slot)',
-        caption:
-          'Generic illustrative study hall image. Replace with authorized cadet academic study photos.',
-        alt: 'Maritime library study desks overlooking coast (illustrative image)',
-        src: ILLUSTRATIVE_ASSETS.libraryHall,
-        dateLabel: 'Awaiting official date',
-        isIllustrative: true,
-      },
-    ],
-  },
-  {
-    id: 'professional-training',
-    title: 'Professional Training',
-    category: 'Photos',
-    description:
-      'Album slot for post-sea courses, shipboard apprenticeship concepts, and Seamen Training Wing (STW) imagery.',
-    eventDate: 'Date pending official archive',
-    coverImage: ILLUSTRATIVE_ASSETS.vesselSea,
-    coverAlt: 'Illustrative merchant cargo vessel at sunrise',
-    isIllustrative: true,
-    published: true,
-    items: [
-      {
-        id: 'pt-1',
-        type: 'photo',
-        title: 'Merchant Vessel at Sea (Illustrative Slot)',
-        caption:
-          'Generic illustrative merchant cargo vessel image illustrating sea apprenticeship. PMA does not own training ships.',
-        alt: 'Merchant cargo vessel sailing across calm open ocean at sunrise (illustrative image)',
-        src: ILLUSTRATIVE_ASSETS.vesselSea,
-        dateLabel: 'Awaiting official date',
-        isIllustrative: true,
-      },
-      {
-        id: 'pt-2',
-        type: 'photo',
-        title: 'Navigation Simulator Suite (Illustrative Slot)',
-        caption:
-          'Generic illustrative navigation simulator view illustrating STCW competency training.',
-        alt: 'Modern ship bridge simulator consoles and horizon projection (illustrative image)',
-        src: ILLUSTRATIVE_ASSETS.bridgeSim,
-        dateLabel: 'Awaiting official date',
-        isIllustrative: true,
-      },
-    ],
-  },
-  {
-    id: 'video-gallery',
-    title: 'Video Gallery',
-    category: 'Videos',
-    description:
-      'Embedded YouTube video showcase. Currently features the owner-supplied reference video; add authorized PMA videos here.',
-    eventDate: 'Owner-supplied reference',
-    coverImage: ILLUSTRATIVE_ASSETS.campus,
-    coverAlt: 'Video gallery thumbnail placeholder',
-    isIllustrative: true,
-    published: true,
-    items: [
-      {
-        id: 'vid-hero-ref',
-        type: 'video',
-        title: 'Owner-Supplied YouTube Video',
-        caption:
-          'Reference video supplied by the project owner (ID: WnIF23Oi9vE). Title, publisher, and embedding permissions should be verified before public launch.',
-        alt: 'Owner-supplied YouTube video preview thumbnail',
-        src: ILLUSTRATIVE_ASSETS.campus,
-        youtubeId: HERO_VIDEO.youtubeId,
-        dateLabel: 'Verify metadata',
-        isIllustrative: true,
-      },
-    ],
+    photoCount: 0,
+    videoCount: 1,
+    sortOrder: 10,
   },
 ];
 
+export const DEFAULT_ALBUM_ITEMS: Record<string, MediaGalleryItem[]> = {
+  'training-and-academics': [
+    {
+      id: 'sample-bridge-sim',
+      type: 'photo',
+      title: 'Bridge Simulator Reference Visual',
+      caption:
+        'Illustrative generic maritime image showing a bridge simulator layout. Replace with authorized PMA simulator photography via Admin.',
+      alt: 'Illustrative ship bridge simulator training environment',
+      url: ILLUSTRATIVE_ASSETS.bridgeSim,
+      dateLabel: '',
+      isIllustrative: true,
+      sortOrder: 1,
+    },
+  ],
+  'official-events': [
+    {
+      id: 'owner-hero-video',
+      type: 'video',
+      title: 'Owner-Supplied YouTube Video',
+      caption:
+        'Reference video supplied by the project owner (ID: WnIF23Oi9vE). Add official event videos via Admin.',
+      alt: 'Owner-supplied YouTube video preview thumbnail',
+      url: ILLUSTRATIVE_ASSETS.campus,
+      youtubeId: HERO_VIDEO.youtubeId,
+      dateLabel: '',
+      isIllustrative: true,
+      sortOrder: 1,
+    },
+  ],
+};
+
 /* ============================================================================
- * 10. FACILITIES SECTIONS (SHORE-BASED — NO SHIP FLEET OWNERSHIP)
+ * 12. FACILITIES SECTIONS (SHORE-BASED — NO SHIP FLEET OWNERSHIP)
  * ============================================================================ */
 export interface FacilitySectionItem {
   id: string;
@@ -1351,56 +1471,7 @@ export const FACILITIES_SECTIONS: FacilitySectionItem[] = [
 ];
 
 /* ============================================================================
- * 11. SOCIAL MEDIA LINKS (EDITABLE — ONLY ACTIVE WHEN VERIFIED)
- * ============================================================================ */
-export interface SocialLinkItem {
-  id: 'youtube' | 'facebook' | 'instagram' | 'x' | 'tiktok';
-  label: string;
-  url: string;
-  verified: boolean;
-  note: string;
-}
-
-export const SOCIAL_LINKS: SocialLinkItem[] = [
-  {
-    id: 'facebook',
-    label: 'Facebook',
-    url: '',
-    verified: false,
-    note: 'PMA site displays a Facebook link prompt; confirm exact official handle/URL before activating.',
-  },
-  {
-    id: 'youtube',
-    label: 'YouTube',
-    url: '',
-    verified: false,
-    note: 'Confirm whether an official PMA YouTube channel exists before activating.',
-  },
-  {
-    id: 'instagram',
-    label: 'Instagram',
-    url: '',
-    verified: false,
-    note: 'Unverified — leave empty until confirmed by PMA.',
-  },
-  {
-    id: 'x',
-    label: 'X (Twitter)',
-    url: '',
-    verified: false,
-    note: 'Unverified — leave empty until confirmed by PMA.',
-  },
-  {
-    id: 'tiktok',
-    label: 'TikTok',
-    url: '',
-    verified: false,
-    note: 'Unverified — leave empty until confirmed by PMA.',
-  },
-];
-
-/* ============================================================================
- * 12. SHIPBOARD TRAINING PARTNERSHIPS & PNCO / KPT VERIFICATION NOTE
+ * 13. SHIPBOARD TRAINING PARTNERSHIPS
  * ============================================================================ */
 export const SHIPBOARD_PARTNERS = [
   {
@@ -1427,19 +1498,6 @@ export const SHIPBOARD_PARTNERS = [
 ];
 
 /* ============================================================================
- * 13. CADET LIFE DAILY SCHEDULE PLACEHOLDER (DO NOT INVENT OFFICIAL TIMES)
- * ============================================================================ */
-export const DAILY_SCHEDULE = [
-  { time: 'Slot 01', task: '[Editable] Morning muster / physical training — confirm official schedule with PMA.' },
-  { time: 'Slot 02', task: '[Editable] Breakfast and morning inspection — confirm official timings.' },
-  { time: 'Slot 03', task: '[Editable] Morning academic classes and simulator sessions.' },
-  { time: 'Slot 04', task: '[Editable] Lunch and midday break.' },
-  { time: 'Slot 05', task: '[Editable] Afternoon workshops, laboratories, and practical training.' },
-  { time: 'Slot 06', task: '[Editable] Evening games, sports, and athletics period.' },
-  { time: 'Slot 07', task: '[Editable] Dinner and evening study period.' },
-];
-
-/* ============================================================================
  * 14. SEARCH INDEX & PAGE TITLES
  * ============================================================================ */
 export interface SearchEntry {
@@ -1451,49 +1509,56 @@ export interface SearchEntry {
 }
 
 export const SEARCH_INDEX: SearchEntry[] = [
-  { title: 'Home', section: 'Academy', description: 'Pakistan Marine Academy, Karachi concept overview.', to: '/' },
+  { title: 'Home', section: 'Academy', description: 'Pakistan Marine Academy, Karachi overview.', to: '/' },
   { title: 'Academy Overview', section: 'About', description: 'Mission, history, affiliation, cadet houses, and overview.', to: '/about' },
   { title: 'History & Heritage', section: 'About', description: '1962 founding, Karachi relocation, and institutional milestones.', to: '/about/leadership', sectionId: 'history' },
   { title: 'Leadership & Administration', section: 'About', description: 'Commandant, governance under Ministry of Maritime Affairs, and houses.', to: '/about/leadership', sectionId: 'leadership' },
-  { title: 'Campus & Location', section: 'About', description: '136-acre campus at Hawksbay Road, Mauripur, Karachi.', to: '/waterfront' },
+  { title: 'Campus & Location + Map', section: 'About', description: '136-acre campus at Hawksbay Road, Mauripur, Karachi with embedded map.', to: '/waterfront' },
   { title: 'Alumni, Parents & Visitors', section: 'About', description: 'Campus visit verification note and visitor contact details.', to: '/about/alumni-visitors' },
   { title: 'News & Announcements', section: 'About', description: 'Editable academy announcements and intake status slots.', to: '/about/newsroom' },
-  { title: 'Admissions Overview', section: 'Admissions', description: 'Eligibility, medical requirements, scholarships placeholder, and separate GP-III note.', to: '/admissions' },
-  { title: '8 Steps to Admission & PET/Interview', section: 'Admissions', description: 'Interactive 8-step readiness checklist and separate PET/Interview selection stage.', to: '/admissions/steps' },
-  { title: 'Admissions Contact & Inquiry', section: 'Admissions', description: 'Applicant pathway selector, NTS portal link, and demonstration inquiry form.', to: '/admissions/apply' },
+  { title: 'Admissions Overview', section: 'Admissions', description: 'Eligibility, interactive eligibility checker, NTS centres, PET standards, interview, and prospectus.', to: '/admissions' },
+  { title: 'Eligibility Checker', section: 'Admissions', description: 'Interactive preliminary eligibility checker for Cadet and GP-III pathways.', to: '/admissions', sectionId: 'eligibility-checker' },
+  { title: 'NTS Exam & 10 Test Centres', section: 'Admissions', description: 'National Testing Service entrance exam and editable examination cities.', to: '/admissions', sectionId: 'nts-exam' },
+  { title: 'PET Standards', section: 'Admissions', description: '1.6 km run, push-ups, sit-ups, and chin-ups requirements.', to: '/admissions', sectionId: 'pet' },
+  { title: 'Prospectus Download', section: 'Admissions', description: 'Official admission prospectus PDF download section.', to: '/admissions', sectionId: 'prospectus' },
+  { title: '8-Step Admission Checklist', section: 'Admissions', description: 'Interactive 8-step readiness checklist (PET explained separately).', to: '/admissions/steps' },
+  { title: 'Admissions Contact & Inquiry', section: 'Admissions', description: 'Applicant pathway selector and official portal links.', to: '/admissions/apply' },
   { title: 'Academic Information', section: 'Academics', description: 'Departments, training progression, and NED University affiliation.', to: '/academics' },
   { title: 'Programs & Course Guide', section: 'Academics', description: 'Nautical Science, Marine Engineering, GP-III, Post-Sea, and short courses.', to: '/academics/programs' },
-  { title: 'Cadet Life & Houses', section: 'Cadet Life', description: 'Cadet houses (Jinnah, Iqbal, Qasim, Tippu, Jauhar, Liaqat), uniforms, health, and counselling.', to: '/regimental-life' },
-  { title: 'Leadership, Ethics & Awards', section: 'Cadet Life', description: 'Cadet leadership roles and editable awards placeholders.', to: '/regimental-life/honor-board' },
-  { title: 'Athletics & Sports', section: 'Cadet Life', description: 'Physical fitness, sportsmanship, and athletics facilities placeholder.', to: '/athletics' },
+  { title: 'Life at PMA & Daily Schedule', section: 'Cadet Life', description: 'Interactive illustrative daily routine and residential cadet life.', to: '/regimental-life', sectionId: 'life-at-pma' },
+  { title: 'Cadet Houses', section: 'Cadet Life', description: 'Jinnah, Iqbal, Qasim, Tippu, Jauhar, and Liaqat Houses.', to: '/regimental-life', sectionId: 'cadet-houses' },
+  { title: 'Cadet Leadership & Recognition', section: 'Cadet Life', description: 'Editable cadet appointments, leadership, awards, and achievements.', to: '/regimental-life/honor-board' },
+  { title: 'Athletics & Sports', section: 'Cadet Life', description: 'Physical fitness, sportsmanship, and athletics facilities.', to: '/athletics' },
   { title: 'Training Overview', section: 'Training', description: 'Pre-sea, practical seamanship, safety & survival, and post-sea training.', to: '/sea-year' },
+  { title: 'Merchant Navy Career Progression', section: 'Training', description: 'Nautical Deck 5-rank progression and Marine Engineering verified-source placeholder.', to: '/sea-year', sectionId: 'career-progression' },
   { title: 'Shipboard Training & Apprenticeship', section: 'Training', description: 'PNSC, KPT, and PNCO verification placeholder (PMA owns no training ship).', to: '/sea-year/vessels' },
   { title: 'Facilities Directory', section: 'Facilities', description: 'Accommodation, bridge/engine simulators, labs, library, sports, medical centre.', to: '/facilities' },
-  { title: 'Media Gallery & Albums', section: 'Media', description: 'Album-based photo gallery and YouTube video showcase (illustrative prototype imagery).', to: '/media' },
-  { title: 'Video Gallery', section: 'Media', description: 'Owner-supplied YouTube reference video player.', to: '/media/video-gallery' },
+  { title: 'Media Centre & Albums', section: 'Media', description: 'Batch and category photo/video albums with lightbox and video player.', to: '/media' },
   { title: 'Downloads Center', section: 'Downloads', description: 'Admission advertisements, prospectus, forms, merit lists, curricula, and notices.', to: '/downloads' },
+  { title: 'Admin CMS', section: 'Administration', description: 'Protected content management interface for authorized administrators.', to: '/admin' },
 ];
 
 export const ROUTE_TITLES: Record<RoutePath, string> = {
-  '/': 'Pakistan Marine Academy (PMA), Karachi — Concept Website',
+  '/': 'Pakistan Marine Academy (PMA), Karachi',
   '/about': 'About PMA | Pakistan Marine Academy, Karachi',
   '/about/leadership': 'Leadership, History & Heritage | Pakistan Marine Academy, Karachi',
   '/about/newsroom': 'News & Announcements | Pakistan Marine Academy, Karachi',
   '/about/alumni-visitors': 'Alumni, Parents & Visitors | Pakistan Marine Academy, Karachi',
   '/admissions': 'Admissions | Pakistan Marine Academy, Karachi',
-  '/admissions/steps': 'Admission Process & PET/Interview | Pakistan Marine Academy, Karachi',
+  '/admissions/steps': '8 Steps to Admission | Pakistan Marine Academy, Karachi',
   '/admissions/apply': 'Admissions Contact & Inquiry | Pakistan Marine Academy, Karachi',
   '/academics': 'Academic Information | Pakistan Marine Academy, Karachi',
   '/academics/programs': 'Programs & Course Guide | Pakistan Marine Academy, Karachi',
-  '/regimental-life': 'Cadet Life & Houses | Pakistan Marine Academy, Karachi',
-  '/regimental-life/honor-board': 'Leadership, Ethics & Awards | Pakistan Marine Academy, Karachi',
+  '/regimental-life': 'Cadet Life | Pakistan Marine Academy, Karachi',
+  '/regimental-life/honor-board': 'Cadet Leadership & Recognition | Pakistan Marine Academy, Karachi',
   '/athletics': 'Athletics & Sports | Pakistan Marine Academy, Karachi',
   '/athletics/mariners-sports': 'Sports & Physical Readiness | Pakistan Marine Academy, Karachi',
-  '/sea-year': 'Training Overview | Pakistan Marine Academy, Karachi',
+  '/sea-year': 'Training & Career Progression | Pakistan Marine Academy, Karachi',
   '/sea-year/vessels': 'Shipboard Training & Apprenticeship | Pakistan Marine Academy, Karachi',
   '/waterfront': 'Campus & Location | Pakistan Marine Academy, Karachi',
   '/waterfront/fleet': 'Simulators & Training Labs | Pakistan Marine Academy, Karachi',
   '/facilities': 'Facilities | Pakistan Marine Academy, Karachi',
-  '/media': 'Media Gallery | Pakistan Marine Academy, Karachi',
+  '/media': 'Media Centre | Pakistan Marine Academy, Karachi',
   '/downloads': 'Downloads | Pakistan Marine Academy, Karachi',
+  '/admin': 'Admin CMS | Pakistan Marine Academy, Karachi',
 };
