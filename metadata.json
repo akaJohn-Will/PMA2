@@ -1,0 +1,6 @@
+{
+  "name": "Pakistan Marine Academy (PMA), Karachi — Concept Website",
+  "description": "Independent concept website for presentation and review, adapted for Pakistan Marine Academy (PMA), Karachi — featuring Nautical Science, Marine Engineering, GP-III, Admissions, Cadet Life, Shipboard Training & Apprenticeship, Facilities & Labs, and News & Downloads.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
