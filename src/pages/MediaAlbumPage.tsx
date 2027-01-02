@@ -219,7 +219,15 @@ export function MediaAlbumPage({ onNavigate }: MediaAlbumPageProps) {
             ) : (
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-gutter-lg">
                 {filteredItems.map((item, idx) => {
-                  const thumb = sanitizeUrl(item.url);
+                  const thumb =
+                    item.type === 'video'
+                      ? sanitizeUrl(
+                          item.posterUrl ||
+                            (item.youtubeId
+                              ? `https://i.ytimg.com/vi/${item.youtubeId}/hqdefault.jpg`
+                              : item.url)
+                        )
+                      : sanitizeUrl(item.url);
                   return (
                     <button
                       key={item.id}

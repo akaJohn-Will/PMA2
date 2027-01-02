@@ -6,6 +6,7 @@ import {
   AppDestination,
   DOWNLOAD_CATEGORIES,
   DOWNLOAD_ITEMS,
+  DownloadItem,
   SITE_CONFIG,
 } from '../data/pmaData';
 import { sanitizeUrl } from '../lib/firebase';
@@ -15,11 +16,13 @@ interface DownloadsPageProps {
 }
 
 export function DownloadsPage({ onNavigate }: DownloadsPageProps) {
-  const { admissionCycle, siteConfig } = useSiteData();
-  const safeOfficialUrl = sanitizeUrl(siteConfig.officialWebsiteUrl) || SITE_CONFIG.officialWebsiteUrl;
+  const { admissionCycle, siteConfig, documents } = useSiteData();
+  const safeOfficialUrl =
+    sanitizeUrl(siteConfig.officialWebsiteUrl) || SITE_CONFIG.officialWebsiteUrl;
   const safeProspectusUrl = sanitizeUrl(admissionCycle.prospectus.pdfUrl);
 
-  const itemsList = DOWNLOAD_ITEMS.map((doc) => {
+  // Start with default slots (incorporating active prospectus config)
+  const defaultMapped: DownloadItem[] = DOWNLOAD_ITEMS.map((doc) => {
     if (doc.id === 'dl-prospectus') {
       return {
         ...doc,
@@ -31,13 +34,43 @@ export function DownloadsPage({ onNavigate }: DownloadsPageProps) {
           : admissionCycle.prospectus.description,
         status:
           admissionCycle.prospectus.available && safeProspectusUrl
-            ? ('Available' as const)
-            : ('Awaiting Official PDF' as const),
+            ? 'Available'
+            : 'Awaiting Official PDF',
         href: safeProspectusUrl,
       };
     }
     return doc;
   });
+
+  // Merge live Firestore documents (published ones appear first in each section)
+  const cloudDocs: DownloadItem[] = documents
+    .filter((d) => d.published)
+    .map((d) => {
+      const safeHref = sanitizeUrl(d.href);
+      return {
+        id: d.id,
+        sectionId: d.sectionId,
+        title: d.title,
+        category: d.category,
+        description: d.fileSize ? `${d.description} (${d.fileSize})` : d.description,
+        href: safeHref,
+        status: safeHref ? 'Available' : 'Awaiting Official PDF',
+      };
+    });
+
+  const itemsList: DownloadItem[] = [
+    ...cloudDocs,
+    ...defaultMapped.filter(
+      (def) =>
+        !cloudDocs.some(
+          (c) =>
+            c.id === def.id ||
+            (c.sectionId === def.sectionId &&
+              c.title.trim().toLowerCase() === def.title.trim().toLowerCase())
+        )
+    ),
+  ];
+
   return (
     <div>
       <section className="bg-light-primary text-light-on-primary py-section-lg border-b-4 border-academy-gold">
@@ -50,20 +83,23 @@ export function DownloadsPage({ onNavigate }: DownloadsPageProps) {
           <p className="font-body text-body-lg text-light-on-primary-container max-w-3xl">
             Central directory for Pakistan Marine Academy admission advertisements, prospectus and
             application forms, merit lists, course curricula, training documents, and official
-            notices.
+            notices. Managed live via Admin → Documents.
           </p>
         </div>
       </section>
 
       <section className="bg-[#FFF9E6] border-b border-academy-gold/40">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-page-margin py-gutter-md flex items-start gap-3">
-          <span className="material-symbols-outlined text-light-tertiary shrink-0" aria-hidden="true">
+          <span
+            className="material-symbols-outlined text-light-tertiary shrink-0"
+            aria-hidden="true"
+          >
             info
           </span>
           <p className="font-body text-body-sm text-light-on-surface">
-            <strong>No Fabricated Downloads:</strong> Slots marked &ldquo;Awaiting Official PDF&rdquo;
-            are placeholders until authorized documents are uploaded. Verify live circulars and
-            official PDFs on{' '}
+            <strong>No Fabricated Downloads:</strong> Slots marked &ldquo;Awaiting Official
+            PDF&rdquo; are placeholders until authorized PDFs are uploaded in Admin → Documents.
+            Verify live circulars on{' '}
             <a
               href={safeOfficialUrl}
               target="_blank"
@@ -84,7 +120,9 @@ export function DownloadsPage({ onNavigate }: DownloadsPageProps) {
               key={cat.id}
               type="button"
               onClick={() =>
-                document.getElementById(cat.id)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+                document
+                  .getElementById(cat.id)
+                  ?.scrollIntoView({ behavior: 'smooth', block: 'start' })
               }
               className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-sm bg-light-surface-container-low border border-light-outline-variant hover:border-light-primary text-light-primary font-label text-label-md transition-colors cursor-pointer"
             >
@@ -158,14 +196,20 @@ export function DownloadsPage({ onNavigate }: DownloadsPageProps) {
                               rel="noopener noreferrer"
                               className="inline-flex items-center gap-1.5 px-4 py-2 rounded-sm bg-light-primary hover:bg-light-primary-container text-white font-label text-label-md transition-colors"
                             >
-                              <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
+                              <span
+                                className="material-symbols-outlined text-[16px]"
+                                aria-hidden="true"
+                              >
                                 download
                               </span>
-                              Download PDF
+                              <span>Open / Download</span>
                             </a>
                           ) : (
                             <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-sm bg-slate-100 text-slate-500 font-label text-label-md border border-slate-200">
-                              <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
+                              <span
+                                className="material-symbols-outlined text-[16px]"
+                                aria-hidden="true"
+                              >
                                 hourglass_empty
                               </span>
                               Awaiting Official PDF

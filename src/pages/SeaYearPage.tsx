@@ -1,11 +1,14 @@
 import { useState } from 'react';
 import { AcademyImage } from '../components/AcademyImage';
 import { Breadcrumb } from '../components/Breadcrumb';
+import { TrainingVideoCard } from '../components/TrainingVideoCard';
 import {
   ASSET_INVENTORY,
   IMAGES,
+  MARINE_ENGINEERING_PROGRESSION,
   NAUTICAL_DECK_PROGRESSION,
   RoutePath,
+  TRAINING_VIDEOS,
 } from '../data/pmaData';
 
 interface SeaYearPageProps {
@@ -78,7 +81,7 @@ export function SeaYearPage({ onNavigate }: SeaYearPageProps) {
               src={IMAGES.shipboardTraining}
               alt={ASSET_INVENTORY.shipboardTraining.alt}
               slotLabel={ASSET_INVENTORY.shipboardTraining.slotLabel}
-              isIllustrative
+              isIllustrative={false}
               className="w-full h-80 object-cover rounded-md border border-light-outline-variant shadow-sm"
             />
           </div>
@@ -179,24 +182,33 @@ export function SeaYearPage({ onNavigate }: SeaYearPageProps) {
               </p>
             </div>
           ) : (
-            <div className="bg-[#FFF9E6] border-l-4 border-academy-gold border border-academy-gold/40 rounded-md p-gutter-lg flex items-start gap-3">
-              <span
-                className="material-symbols-outlined text-light-tertiary shrink-0 mt-0.5"
-                aria-hidden="true"
-              >
-                info
-              </span>
-              <div className="flex flex-col gap-1">
-                <h3 className="font-headline text-title-lg text-light-primary-container">
-                  Verified Source Required
-                </h3>
-                <p className="font-body text-body-md text-light-on-surface-variant">
-                  A verified official Marine Engineering career progression ladder has not been
-                  supplied yet. Rather than fabricating rank titles or examination stages, this
-                  tab remains a placeholder awaiting official Pakistan Marine Academy / maritime
-                  authority documentation.
-                </p>
+            <div className="flex flex-col gap-gutter-md">
+              <div className="grid grid-cols-1 md:grid-cols-5 gap-gutter-md">
+                {MARINE_ENGINEERING_PROGRESSION.map((step) => (
+                  <article
+                    key={step.rank}
+                    className="bg-light-surface-container-low border border-light-outline-variant rounded-md p-gutter-md flex flex-col gap-2"
+                  >
+                    <span className="w-8 h-8 rounded-full bg-light-primary-container text-academy-gold font-headline text-title-md flex items-center justify-center tabular-nums">
+                      {step.rank}
+                    </span>
+                    <h3 className="font-headline text-title-md text-light-primary-container">
+                      {step.title}
+                    </h3>
+                    <p className="font-body text-body-sm text-light-on-surface-variant">
+                      {step.summary}
+                    </p>
+                  </article>
+                ))}
               </div>
+              <p className="font-body text-body-sm text-slate-600 bg-light-surface-container-low border border-light-outline-variant rounded-sm p-3.5">
+                <strong>STCW Certification Note:</strong> Operational-level ranks (Fourth &amp;
+                Third Engineer) align with <strong>STCW Regulation III/1 (OICEW)</strong>, while
+                management-level ranks (Second &amp; Chief Engineer) align with{' '}
+                <strong>STCW Regulation III/2</strong>. Advancement requires qualifying sea
+                service, modular safety endorsements, and Mercantile Marine Department (MMD)
+                Certificates of Competency (CoC) exams.
+              </p>
             </div>
           )}
         </div>
@@ -266,6 +278,39 @@ export function SeaYearPage({ onNavigate }: SeaYearPageProps) {
               the Seamen Training Wing. Confirm current calendar and enrollment procedures with PMA.
             </p>
           </article>
+        </div>
+      </section>
+
+      {/* Practical Training Videos */}
+      <section
+        id="training-videos"
+        className="scroll-mt-28 py-section-lg bg-white border-t border-light-outline-variant"
+      >
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-page-margin flex flex-col gap-gutter-lg">
+          <div className="flex flex-col gap-1.5 max-w-3xl">
+            <span className="font-mono text-xs uppercase tracking-wider text-maritime-accent">
+              Pakistan Marine Academy · Video Highlights
+            </span>
+            <h2 className="font-headline text-headline-lg text-light-primary-container">
+              Practical Training in Action
+            </h2>
+            <p className="font-body text-body-md text-light-on-surface-variant">
+              Watch cadets completing mandatory sea survival, bridge simulation, and firefighting
+              drills. Select any video below to play inline.
+            </p>
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-gutter-lg items-stretch">
+            {TRAINING_VIDEOS.map((vid) => (
+              <TrainingVideoCard
+                key={vid.id}
+                title={vid.title}
+                categoryLabel={vid.categoryLabel}
+                description={vid.description}
+                youtubeId={vid.youtubeId}
+                posterUrl={vid.posterUrl}
+              />
+            ))}
+          </div>
         </div>
       </section>
     </div>

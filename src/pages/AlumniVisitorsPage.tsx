@@ -61,10 +61,10 @@ export function AlumniVisitorsPage({ onNavigate }: AlumniVisitorsPageProps) {
           <div className="lg:col-span-5 group">
             <div className="overflow-hidden rounded-md border-2 border-academy-gold shadow-lg">
               <AcademyImage
-                src={IMAGES.alumniVisitorsHero}
-                alt={ASSET_INVENTORY.alumniVisitorsHero.alt}
-                slotLabel={ASSET_INVENTORY.alumniVisitorsHero.slotLabel}
-                isIllustrative
+                src={IMAGES.aboutCampus}
+                alt={ASSET_INVENTORY.aboutCampus.alt}
+                slotLabel={ASSET_INVENTORY.aboutCampus.slotLabel}
+                isIllustrative={false}
                 className="w-full h-64 object-cover transition-transform duration-300 group-hover:scale-[1.03]"
               />
             </div>

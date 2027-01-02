@@ -38,7 +38,7 @@
     },
     "AdmissionCycle": {
       "title": "AdmissionCycle",
-      "description": "Central admission-cycle configuration including application status, portal URL, editable NTS centres, PET standards, eligibility rules, and prospectus PDF metadata.",
+      "description": "Central admission-cycle configuration including application status, portal URL, dates, roll-number slip timing note, PET/interview note, NTS centres, PET standards, eligibility rules, and prospectus metadata.",
       "type": "object",
       "properties": {
         "cycleName": { "type": "string", "maxLength": 160 },
@@ -46,7 +46,14 @@
         "gp3BatchLabel": { "type": "string", "maxLength": 120 },
         "applicationStatus": { "type": "string", "enum": ["OPEN", "UPCOMING", "CLOSED"] },
         "applicationUrl": { "type": "string", "maxLength": 400 },
+        "openDate": { "type": "string", "maxLength": 20 },
+        "closeDate": { "type": "string", "maxLength": 20 },
+        "testDate": { "type": "string", "maxLength": 20 },
         "ageCutoffDate": { "type": "string", "maxLength": 20, "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$" },
+        "slipTimingNote": { "type": "string", "maxLength": 400 },
+        "petInterviewNote": { "type": "string", "maxLength": 600 },
+        "admissionAdUrl": { "type": "string", "maxLength": 600 },
+        "isActive": { "type": "boolean" },
         "ntsCentres": { "type": "array" },
         "petStandards": { "type": "array" },
         "eligibilityRules": { "type": "object" },
@@ -68,12 +75,13 @@
     },
     "ContentSection": {
       "title": "ContentSection",
-      "description": "Editable structured text blocks, cadet houses, illustrative daily schedule, leadership & awards, and admissions copy.",
+      "description": "Editable structured text blocks, cadet houses, illustrative daily schedule, leadership & awards, and page announcements with draft/published state.",
       "type": "object",
       "properties": {
         "heading": { "type": "string", "maxLength": 200 },
         "subheading": { "type": "string", "maxLength": 600 },
         "body": { "type": "string", "maxLength": 4000 },
+        "status": { "type": "string", "enum": ["draft", "published", "archived"] },
         "items": { "type": "array" },
         "updatedAt": { "type": "string", "format": "date-time" },
         "updatedBy": { "type": "string", "maxLength": 128 }
@@ -96,7 +104,8 @@
             "Training & Academics",
             "Shipboard Training",
             "Sports & Athletics",
-            "Official Events"
+            "Official Events",
+            "Institutional Activities"
           ]
         },
         "description": { "type": "string", "maxLength": 600 },
@@ -135,9 +144,12 @@
         "caption": { "type": "string", "maxLength": 600 },
         "alt": { "type": "string", "maxLength": 300 },
         "url": { "type": "string", "maxLength": 600 },
+        "posterUrl": { "type": "string", "maxLength": 600 },
         "storagePath": { "type": "string", "maxLength": 300 },
         "youtubeId": { "type": "string", "maxLength": 40 },
         "dateLabel": { "type": "string", "maxLength": 80 },
+        "featured": { "type": "boolean" },
+        "published": { "type": "boolean" },
         "isIllustrative": { "type": "boolean" },
         "sortOrder": { "type": "integer" },
         "createdAt": { "type": "string", "format": "date-time" },
@@ -155,13 +167,95 @@
         "updatedBy"
       ]
     },
+    "DocumentAsset": {
+      "title": "DocumentAsset",
+      "description": "Downloadable official document records (prospectus, advertisements, forms, medical docs, joining instructions, notices).",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "maxLength": 200 },
+        "sectionId": {
+          "type": "string",
+          "enum": ["advertisements", "forms", "merit-lists", "curricula", "training-docs", "notices"]
+        },
+        "category": { "type": "string", "maxLength": 100 },
+        "description": { "type": "string", "maxLength": 800 },
+        "href": { "type": "string", "maxLength": 600 },
+        "storagePath": { "type": "string", "maxLength": 300 },
+        "fileSize": { "type": "string", "maxLength": 40 },
+        "published": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" },
+        "updatedBy": { "type": "string", "maxLength": 128 }
+      },
+      "required": [
+        "title",
+        "sectionId",
+        "category",
+        "description",
+        "href",
+        "published",
+        "createdAt",
+        "updatedAt",
+        "updatedBy"
+      ]
+    },
+    "Inquiry": {
+      "title": "Inquiry",
+      "description": "Public admissions/general enquiry submitted via the website contact form (PII strictly restricted to authorized admins).",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "maxLength": 120 },
+        "email": { "type": "string", "maxLength": 160 },
+        "phone": { "type": "string", "maxLength": 40 },
+        "category": {
+          "type": "string",
+          "enum": ["Cadet Admissions", "GP-III / STW", "Post-Sea Courses", "General / Campus Visit", "Media / Press"]
+        },
+        "subject": { "type": "string", "maxLength": 180 },
+        "message": { "type": "string", "maxLength": 2500 },
+        "status": { "type": "string", "enum": ["new", "in_review", "answered", "closed"] },
+        "assignedTo": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "email", "category", "subject", "message", "status", "createdAt", "updatedAt"]
+    },
+    "InquiryResponse": {
+      "title": "InquiryResponse",
+      "description": "Internal admin response/note history attached to an enquiry (no automated SMTP delivery unless Cloud Functions configured).",
+      "type": "object",
+      "properties": {
+        "inquiryId": { "type": "string", "maxLength": 128 },
+        "note": { "type": "string", "maxLength": 2500 },
+        "deliveryMode": { "type": "string", "enum": ["internal_note", "manual_email_logged"] },
+        "respondedBy": { "type": "string", "maxLength": 128 },
+        "respondedByEmail": { "type": "string", "maxLength": 160 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["inquiryId", "note", "deliveryMode", "respondedBy", "respondedByEmail", "createdAt"]
+    },
+    "AuditLog": {
+      "title": "AuditLog",
+      "description": "Append-only record of administrative actions performed in the CMS.",
+      "type": "object",
+      "properties": {
+        "action": { "type": "string", "maxLength": 120 },
+        "targetType": { "type": "string", "maxLength": 80 },
+        "targetId": { "type": "string", "maxLength": 128 },
+        "summary": { "type": "string", "maxLength": 500 },
+        "actorUid": { "type": "string", "maxLength": 128 },
+        "actorEmail": { "type": "string", "maxLength": 160 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["action", "targetType", "targetId", "summary", "actorUid", "actorEmail", "createdAt"]
+    },
     "AdminUser": {
       "title": "AdminUser",
-      "description": "Registry of authorized administrator UIDs.",
+      "description": "Registry of authorized staff UIDs and role-based permissions.",
       "type": "object",
       "properties": {
         "email": { "type": "string", "maxLength": 160 },
-        "role": { "type": "string", "enum": ["admin"] },
+        "role": { "type": "string", "enum": ["super_admin", "admin", "content_editor", "admissions_editor"] },
         "createdAt": { "type": "string", "format": "date-time" },
         "createdBy": { "type": "string", "maxLength": 128 }
       },
@@ -175,7 +269,7 @@
     },
     "/admissionCycles/{cycleId}": {
       "schema": { "$ref": "#/entities/AdmissionCycle" },
-      "description": "Admission cycle records containing application status, portal URL, NTS centres, PET standards, eligibility rules, and prospectus PDF metadata."
+      "description": "Admission cycle records containing application status, dates, portal URL, NTS centres, PET standards, eligibility rules, and prospectus metadata."
     },
     "/contentSections/{sectionId}": {
       "schema": { "$ref": "#/entities/ContentSection" },
@@ -189,9 +283,25 @@
       "schema": { "$ref": "#/entities/MediaItem" },
       "description": "Photographs and videos belonging to a specific MediaAlbum."
     },
+    "/documents/{docId}": {
+      "schema": { "$ref": "#/entities/DocumentAsset" },
+      "description": "Official downloadable documents managed from Admin CMS and surfaced on Downloads and Admissions."
+    },
+    "/inquiries/{inquiryId}": {
+      "schema": { "$ref": "#/entities/Inquiry" },
+      "description": "Publicly submitted enquiry records readable and manageable strictly by authorized admins."
+    },
+    "/inquiryResponses/{responseId}": {
+      "schema": { "$ref": "#/entities/InquiryResponse" },
+      "description": "Admin response history and notes for enquiries."
+    },
+    "/auditLogs/{logId}": {
+      "schema": { "$ref": "#/entities/AuditLog" },
+      "description": "Append-only log of CMS administrative actions."
+    },
     "/admins/{uid}": {
       "schema": { "$ref": "#/entities/AdminUser" },
-      "description": "Delegated admin user records managed exclusively by the bootstrapped super-admin."
+      "description": "Role-based admin user records managed exclusively by the bootstrapped super-admin."
     }
   }
 }

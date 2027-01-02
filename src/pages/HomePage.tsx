@@ -1,5 +1,5 @@
 import { AnimatePresence, motion } from 'framer-motion';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { AcademyImage } from '../components/AcademyImage';
 import { PreFooterCta } from '../components/PreFooterCta';
 import { ScrollReveal } from '../components/ScrollReveal';
@@ -7,7 +7,7 @@ import { useSiteData } from '../context/SiteDataContext';
 import {
   ACADEMIC_PROGRAMS,
   ASSET_INVENTORY,
-  HERO_VIDEO,
+  HERO_VIDEO_EMBED_ID,
   IMAGES,
   NEWS_ITEMS,
   RoutePath,
@@ -20,43 +20,51 @@ interface HomePageProps {
 const SHOWCASE_SLIDES = [
   {
     src: IMAGES.sportsHighlight,
-    alt: 'Pakistan Marine Academy sports and physical training showcase (placeholder)',
+    alt: ASSET_INVENTORY.sportsHighlight.alt,
     slotLabel: ASSET_INVENTORY.sportsHighlight.slotLabel,
+    objectClass: 'object-top',
   },
   {
     src: IMAGES.athleticsField,
-    alt: 'Pakistan Marine Academy athletic grounds and fitness facility (placeholder)',
+    alt: ASSET_INVENTORY.athleticsField.alt,
     slotLabel: ASSET_INVENTORY.athleticsField.slotLabel,
-  },
-  {
-    src: IMAGES.cadetFormation,
-    alt: 'Pakistan Marine Academy cadets in formation and drill (placeholder)',
-    slotLabel: ASSET_INVENTORY.cadetFormation.slotLabel,
-  },
-  {
-    src: IMAGES.campusLocation,
-    alt: 'Pakistan Marine Academy Hawksbay Road campus, Karachi (placeholder)',
-    slotLabel: ASSET_INVENTORY.campusLocation.slotLabel,
-  },
-  {
-    src: IMAGES.bridgeSimulator,
-    alt: 'Full Mission Bridge Simulator training environment (placeholder)',
-    slotLabel: ASSET_INVENTORY.bridgeSimulator.slotLabel,
+    objectClass: 'object-center',
   },
   {
     src: IMAGES.graduationCadets,
-    alt: 'Pakistan Marine Academy cadet intake and passing-out ceremony (placeholder)',
+    alt: ASSET_INVENTORY.graduationCadets.alt,
     slotLabel: ASSET_INVENTORY.graduationCadets.slotLabel,
+    objectClass: 'object-top',
   },
   {
-    src: IMAGES.shipboardTraining,
-    alt: 'Merchant vessel sea apprenticeship concept slot (placeholder)',
-    slotLabel: ASSET_INVENTORY.shipboardTraining.slotLabel,
+    src: IMAGES.bridgeSimulator,
+    alt: ASSET_INVENTORY.bridgeSimulator.alt,
+    slotLabel: ASSET_INVENTORY.bridgeSimulator.slotLabel,
+    objectClass: 'object-center',
   },
   {
-    src: IMAGES.aboutCampus,
-    alt: 'Pakistan Marine Academy academic block exterior (placeholder)',
-    slotLabel: ASSET_INVENTORY.aboutCampus.slotLabel,
+    src: IMAGES.engineWorkshop,
+    alt: ASSET_INVENTORY.engineWorkshop.alt,
+    slotLabel: ASSET_INVENTORY.engineWorkshop.slotLabel,
+    objectClass: 'object-center',
+  },
+  {
+    src: IMAGES.waterSurvival,
+    alt: ASSET_INVENTORY.waterSurvival.alt,
+    slotLabel: ASSET_INVENTORY.waterSurvival.slotLabel,
+    objectClass: 'object-center',
+  },
+  {
+    src: IMAGES.cadetFormation,
+    alt: ASSET_INVENTORY.cadetFormation.alt,
+    slotLabel: ASSET_INVENTORY.cadetFormation.slotLabel,
+    objectClass: 'object-top',
+  },
+  {
+    src: IMAGES.libraryResources,
+    alt: ASSET_INVENTORY.libraryResources.alt,
+    slotLabel: ASSET_INVENTORY.libraryResources.slotLabel,
+    objectClass: 'object-top',
   },
 ];
 
@@ -70,13 +78,25 @@ const HOME_STATS = [
 
 export function HomePage({ onNavigate }: HomePageProps) {
   const { heroCopy, aboutCopy, houses } = useSiteData();
-  const iframeRef = useRef<HTMLIFrameElement | null>(null);
-  const [showFallback, setShowFallback] = useState(false);
-  const [isPlaying, setIsPlaying] = useState(true);
-  const [isMuted, setIsMuted] = useState(true);
-
   const [slideIndex, setSlideIndex] = useState(0);
   const [slideDir, setSlideDir] = useState(1);
+  const [heroMode, setHeroMode] = useState<'video' | 'image'>(() => {
+    try {
+      const saved = window.localStorage.getItem('pma_hero_mode');
+      return saved === 'image' ? 'image' : 'video';
+    } catch {
+      return 'video';
+    }
+  });
+
+  const handleHeroModeChange = (mode: 'video' | 'image') => {
+    setHeroMode(mode);
+    try {
+      window.localStorage.setItem('pma_hero_mode', mode);
+    } catch {
+      // ignore storage errors
+    }
+  };
 
   const featuredNews = [NEWS_ITEMS[0], NEWS_ITEMS[1], NEWS_ITEMS[2]];
 
@@ -87,37 +107,6 @@ export function HomePage({ onNavigate }: HomePageProps) {
     }, 5000);
     return () => window.clearInterval(timer);
   }, []);
-
-  const sendYouTubeCommand = (func: 'playVideo' | 'pauseVideo' | 'mute' | 'unMute') => {
-    const win = iframeRef.current?.contentWindow;
-    if (!win) return;
-    win.postMessage(JSON.stringify({ event: 'command', func, args: [] }), '*');
-  };
-
-  const togglePlay = () => {
-    if (showFallback) {
-      setShowFallback(false);
-      setIsPlaying(true);
-      return;
-    }
-    if (isPlaying) {
-      sendYouTubeCommand('pauseVideo');
-      setIsPlaying(false);
-    } else {
-      sendYouTubeCommand('playVideo');
-      setIsPlaying(true);
-    }
-  };
-
-  const toggleMute = () => {
-    if (isMuted) {
-      sendYouTubeCommand('unMute');
-      setIsMuted(false);
-    } else {
-      sendYouTubeCommand('mute');
-      setIsMuted(true);
-    }
-  };
 
   const goToSlide = (nextIdx: number) => {
     setSlideDir(nextIdx > slideIndex ? 1 : -1);
@@ -136,29 +125,31 @@ export function HomePage({ onNavigate }: HomePageProps) {
 
   return (
     <div>
-      {/* Hero Banner with Full-Bleed Owner-Supplied YouTube Video Embed */}
+      {/* Hero Banner with Video / Image Toggle (no external YouTube links displayed) */}
       <section className="relative bg-[#0B2D63] text-white overflow-hidden">
-        <div className="relative min-h-[540px] lg:min-h-[600px] flex items-center">
-          {!showFallback ? (
-            <div className="absolute inset-0 overflow-hidden bg-[#071E44]">
+        <div className="relative min-h-[540px] lg:min-h-[600px] flex items-center overflow-hidden">
+          {/* Verified PMA Main Gate Image — shown in Image mode and as instant backdrop for Video mode */}
+          <img
+            src={IMAGES.heroCampus}
+            alt={ASSET_INVENTORY.heroCampus.alt}
+            className="absolute inset-0 w-full h-full object-cover object-center"
+            loading="eager"
+          />
+
+          {/* Full-bleed muted background hero video when Video mode is active */}
+          {heroMode === 'video' && (
+            <div
+              aria-hidden="true"
+              className="absolute inset-0 overflow-hidden pointer-events-none select-none"
+            >
               <iframe
-                ref={iframeRef}
-                src={HERO_VIDEO.embedUrl}
-                title="Featured background video"
-                allow="autoplay; encrypted-media; picture-in-picture"
-                allowFullScreen
-                loading="eager"
-                className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[177.78vh] min-w-full h-[56.25vw] min-h-full pointer-events-none border-0"
+                src={`https://www.youtube-nocookie.com/embed/${HERO_VIDEO_EMBED_ID}?autoplay=1&mute=1&loop=1&playlist=${HERO_VIDEO_EMBED_ID}&controls=0&rel=0&modestbranding=1&iv_load_policy=3&disablekb=1&playsinline=1`}
+                title="Pakistan Marine Academy campus overview video"
+                allow="autoplay; encrypted-media"
+                tabIndex={-1}
+                className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[177.78vh] min-w-full h-[56.25vw] min-h-full border-0 pointer-events-none"
               />
             </div>
-          ) : (
-            <AcademyImage
-              src={IMAGES.heroCampus}
-              alt={ASSET_INVENTORY.heroCampus.alt}
-              slotLabel={ASSET_INVENTORY.heroCampus.slotLabel}
-              isIllustrative
-              className="absolute inset-0 w-full h-full object-cover"
-            />
           )}
 
           {/* Measured Dark Navy Scrim for crisp legibility */}
@@ -184,53 +175,49 @@ export function HomePage({ onNavigate }: HomePageProps) {
             </div>
           </div>
 
-          {/* Video Controls + Direct YouTube Link + Fallback Toggle (bottom-right) */}
-          <div className="absolute bottom-5 right-5 z-20 flex flex-wrap items-center gap-2">
-            <button
-              type="button"
-              onClick={togglePlay}
-              aria-label={isPlaying && !showFallback ? 'Pause background video' : 'Play background video'}
-              className="w-10 h-10 bg-[#0B2D63]/85 hover:bg-[#0B2D63] border border-white/40 text-white flex items-center justify-center transition-colors cursor-pointer"
+          {/* Visitor Video / Image Background Toggle */}
+          <div className="absolute bottom-4 right-4 sm:right-6 z-20 flex flex-col items-end gap-2">
+            <div
+              role="group"
+              aria-label="Hero background mode"
+              className="inline-flex items-center rounded-sm bg-[#071E44]/85 backdrop-blur-xs border border-white/25 p-0.5 shadow-md"
             >
-              <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
-                {isPlaying && !showFallback ? 'pause' : 'play_arrow'}
-              </span>
-            </button>
-            {!showFallback && (
               <button
                 type="button"
-                onClick={toggleMute}
-                aria-label={isMuted ? 'Unmute background video' : 'Mute background video'}
-                className="w-10 h-10 bg-[#0B2D63]/85 hover:bg-[#0B2D63] border border-white/40 text-white flex items-center justify-center transition-colors cursor-pointer"
+                aria-pressed={heroMode === 'video'}
+                onClick={() => handleHeroModeChange('video')}
+                className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-sm font-label text-[11px] uppercase tracking-wider transition-colors cursor-pointer ${
+                  heroMode === 'video'
+                    ? 'bg-academy-gold text-[#071E44]'
+                    : 'text-white/85 hover:text-white'
+                }`}
               >
-                <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
-                  {isMuted ? 'volume_off' : 'volume_up'}
+                <span className="material-symbols-outlined text-[14px]" aria-hidden="true">
+                  videocam
                 </span>
+                Video
               </button>
+              <button
+                type="button"
+                aria-pressed={heroMode === 'image'}
+                onClick={() => handleHeroModeChange('image')}
+                className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-sm font-label text-[11px] uppercase tracking-wider transition-colors cursor-pointer ${
+                  heroMode === 'image'
+                    ? 'bg-academy-gold text-[#071E44]'
+                    : 'text-white/85 hover:text-white'
+                }`}
+              >
+                <span className="material-symbols-outlined text-[14px]" aria-hidden="true">
+                  image
+                </span>
+                Image
+              </button>
+            </div>
+            {heroMode === 'image' && (
+              <span className="hidden sm:inline-block font-mono text-[10px] text-white/85 bg-[#071E44]/75 px-2.5 py-0.5 rounded-sm border border-white/15">
+                Pakistan Marine Academy Main Gate, Hawksbay Road, Karachi
+              </span>
             )}
-            <button
-              type="button"
-              onClick={() => setShowFallback((v) => !v)}
-              aria-label={showFallback ? 'Show hero video' : 'Show fallback backdrop'}
-              title={showFallback ? 'Switch to YouTube video' : 'Switch to fallback placeholder'}
-              className="h-10 px-3 bg-[#0B2D63]/85 hover:bg-[#0B2D63] border border-white/40 text-white text-xs font-label flex items-center gap-1 transition-colors cursor-pointer"
-            >
-              <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
-                {showFallback ? 'smart_display' : 'image'}
-              </span>
-              <span className="hidden sm:inline">{showFallback ? 'Video' : 'Still'}</span>
-            </button>
-            <a
-              href={HERO_VIDEO.url}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="h-10 px-3 bg-[#0B2D63]/85 hover:bg-[#0B2D63] border border-white/40 text-white text-xs font-label flex items-center gap-1 transition-colors"
-            >
-              <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
-                open_in_new
-              </span>
-              <span className="hidden sm:inline">YouTube</span>
-            </a>
           </div>
         </div>
       </section>
@@ -272,13 +259,13 @@ export function HomePage({ onNavigate }: HomePageProps) {
               </div>
             </div>
             <div className="lg:col-span-6 group">
-              <div className="overflow-hidden border border-slate-200 shadow-sm">
+              <div className="aspect-[4/3] overflow-hidden border border-slate-200 shadow-sm bg-slate-100">
                 <AcademyImage
                   src={IMAGES.aboutCampus}
                   alt={ASSET_INVENTORY.aboutCampus.alt}
                   slotLabel={ASSET_INVENTORY.aboutCampus.slotLabel}
-                  isIllustrative
-                  className="w-full h-80 object-cover transition-transform duration-300 group-hover:scale-[1.03]"
+                  isIllustrative={false}
+                  className="w-full h-full object-cover object-center scale-[1.09] transition-transform duration-300 group-hover:scale-[1.12]"
                 />
               </div>
             </div>
@@ -357,13 +344,13 @@ export function HomePage({ onNavigate }: HomePageProps) {
                 }}
                 onClick={() => onNavigate('/regimental-life')}
               >
-                <div className="overflow-hidden shadow-sm bg-white">
+                <div className="aspect-[3/2] overflow-hidden shadow-sm bg-white border border-slate-200">
                   <AcademyImage
                     src={IMAGES.cadetFormation}
                     alt={ASSET_INVENTORY.cadetFormation.alt}
                     slotLabel={ASSET_INVENTORY.cadetFormation.slotLabel}
-                    isIllustrative
-                    className="w-full h-72 sm:h-80 object-cover transition-transform duration-300 group-hover:scale-[1.03]"
+                    isIllustrative={false}
+                    className="w-full h-full object-cover object-top transition-transform duration-300 group-hover:scale-[1.03]"
                   />
                 </div>
               </div>
@@ -393,7 +380,7 @@ export function HomePage({ onNavigate }: HomePageProps) {
                     onClick={() => onNavigate('/regimental-life/honor-board')}
                     className="text-[#0F5C99] hover:underline font-label text-label-md cursor-pointer"
                   >
-                    Cadet Awards &amp; Leadership
+                    Cadet Rewards &amp; Leadership
                   </button>
                 </div>
               </div>
@@ -408,13 +395,13 @@ export function HomePage({ onNavigate }: HomePageProps) {
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col gap-8">
             <div>
               <div className="w-10 h-1 bg-academy-gold mb-3" />
-              <h2 className="font-headline text-headline-lg text-white">Athletics</h2>
+              <h2 className="font-headline text-headline-lg text-white">Athletics &amp; Training Highlights</h2>
             </div>
 
             {/* Split Image Carousel + Striped Dark Navy Panel */}
             <div className="grid grid-cols-1 lg:grid-cols-2 shadow-xl overflow-hidden">
-              {/* Left: Sliding Image Carousel */}
-              <div className="relative h-72 sm:h-96 bg-[#0B2D63] overflow-hidden">
+              {/* Left: Sliding Image Carousel — exact 3:2 framing matching native photo dimensions */}
+              <div className="relative aspect-[3/2] lg:aspect-auto lg:min-h-[400px] w-full bg-[#0B2D63] overflow-hidden">
                 <AnimatePresence initial={false} mode="wait">
                   <motion.div
                     key={slideIndex}
@@ -428,11 +415,18 @@ export function HomePage({ onNavigate }: HomePageProps) {
                       src={SHOWCASE_SLIDES[slideIndex].src}
                       alt={SHOWCASE_SLIDES[slideIndex].alt}
                       slotLabel={SHOWCASE_SLIDES[slideIndex].slotLabel}
-                      isIllustrative
-                      className="w-full h-full object-cover"
+                      isIllustrative={false}
+                      className={`w-full h-full object-cover ${SHOWCASE_SLIDES[slideIndex].objectClass}`}
                     />
                   </motion.div>
                 </AnimatePresence>
+
+                {/* Caption pill */}
+                <div className="absolute bottom-4 left-4 z-10 max-w-[70%]">
+                  <span className="inline-block font-mono text-[11px] bg-[#071E44]/85 text-white px-2.5 py-1 rounded-sm border border-white/15 truncate max-w-full">
+                    {SHOWCASE_SLIDES[slideIndex].slotLabel}
+                  </span>
+                </div>
 
                 {/* Prev/Next Controls on Bottom-Right Corner */}
                 <div className="absolute bottom-4 right-0 z-10 flex items-center">
@@ -477,9 +471,9 @@ export function HomePage({ onNavigate }: HomePageProps) {
                       Physical Fitness &amp; PMA Athletics
                     </h3>
                     <p className="font-body text-body-md text-white/90 leading-relaxed max-w-md">
-                      Physical conditioning and inter-house sportsmanship are central to maritime
-                      training. Specific official sports teams, grounds, and tournament records are
-                      editable placeholders pending confirmation from Pakistan Marine Academy.
+                      Physical conditioning, bridge and engine simulation, water-survival drills,
+                      parade discipline, and inter-house sports are central to cadet life at
+                      Pakistan Marine Academy, Karachi.
                     </p>
                   </div>
                 </div>
@@ -539,13 +533,13 @@ export function HomePage({ onNavigate }: HomePageProps) {
                 </h2>
               </div>
               <article className="group border border-slate-200 overflow-hidden bg-slate-50 flex flex-col flex-1 transition-all duration-300 hover:shadow-md hover:border-[#0B2D63]">
-                <div className="overflow-hidden">
+                <div className="aspect-[16/10] overflow-hidden bg-slate-100">
                   <AcademyImage
                     src={IMAGES.shipboardTraining}
                     alt={ASSET_INVENTORY.shipboardTraining.alt}
                     slotLabel={ASSET_INVENTORY.shipboardTraining.slotLabel}
-                    isIllustrative
-                    className="w-full h-60 object-cover transition-transform duration-300 group-hover:scale-[1.03]"
+                    isIllustrative={false}
+                    className="w-full h-full object-cover object-center transition-transform duration-300 group-hover:scale-[1.03]"
                   />
                 </div>
                 <div className="p-6 flex flex-col justify-between flex-1 gap-4">
@@ -557,6 +551,9 @@ export function HomePage({ onNavigate }: HomePageProps) {
                       Pakistan Marine Academy does not own its own training ship. Graduates complete
                       practical sea service and workshop apprenticeships through external maritime
                       partners (including PNSC, KPT, and owner-flagged PNCO pending verification).
+                    </p>
+                    <p className="font-mono text-[11px] text-slate-500">
+                      Photo: Port of Karachi maritime context (no authentic vessel deck photo supplied).
                     </p>
                   </div>
                   <div className="flex flex-wrap items-center gap-5">

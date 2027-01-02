@@ -131,7 +131,7 @@ export function ProgramsPage({ onNavigate }: ProgramsPageProps) {
               src={IMAGES.libraryResources}
               alt={ASSET_INVENTORY.libraryResources.alt}
               slotLabel={ASSET_INVENTORY.libraryResources.slotLabel}
-              isIllustrative
+              isIllustrative={false}
               className="w-full h-72 lg:h-full object-cover"
             />
           </div>

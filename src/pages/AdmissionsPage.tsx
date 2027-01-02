@@ -1,8 +1,11 @@
+import { AnimatePresence, motion } from 'framer-motion';
+import { useState } from 'react';
 import { AcademyImage } from '../components/AcademyImage';
 import { Breadcrumb } from '../components/Breadcrumb';
 import { EligibilityChecker } from '../components/EligibilityChecker';
 import { useSiteData } from '../context/SiteDataContext';
 import {
+  ADMISSION_STAGES,
   ADMISSION_STEPS,
   ASSET_INVENTORY,
   GP_III_ADMISSIONS_NOTICE,
@@ -17,14 +20,15 @@ interface AdmissionsPageProps {
 
 const SECTION_LINKS = [
   { id: 'overview', label: 'Admission Overview' },
-  { id: 'steps-8', label: '8-Step Sequence (No PET)' },
+  { id: 'stages-5', label: '5-Stage Overview' },
+  { id: 'steps-8', label: '8-Step Admission Process' },
+  { id: 'admission-ad', label: '65th Batch Ad Poster' },
   { id: 'eligibility', label: 'Eligibility Requirements' },
   { id: 'eligibility-checker', label: 'Eligibility Checker' },
   { id: 'nts-exam', label: 'NTS Entrance Exam' },
   { id: 'test-centres', label: 'Entrance Test Centres' },
   { id: 'medical', label: 'Medical Examination' },
-  { id: 'pet', label: 'Physical Efficiency Test (PET)' },
-  { id: 'interview', label: 'Interview' },
+  { id: 'pet', label: 'PET & Interview' },
   { id: 'merit-list', label: 'Merit List' },
   { id: 'joining', label: 'Joining Instructions' },
   { id: 'prospectus', label: 'Prospectus Download' },
@@ -32,11 +36,14 @@ const SECTION_LINKS = [
 
 export function AdmissionsPage({ onNavigate }: AdmissionsPageProps) {
   const { admissionCycle, siteConfig } = useSiteData();
+  const [adZoomOpen, setAdZoomOpen] = useState(false);
+
   const safeOfficialUrl =
     sanitizeUrl(siteConfig.officialWebsiteUrl) || 'https://pakistanmarineacademy.edu.pk/';
   const safeNtsUrl = sanitizeUrl(siteConfig.ntsWebsiteUrl) || 'https://www.nts.org.pk/';
   const safeProspectusUrl = sanitizeUrl(admissionCycle.prospectus.pdfUrl);
   const safeApplyUrl = sanitizeUrl(admissionCycle.applicationUrl);
+  const admissionAdSrc = sanitizeUrl(admissionCycle.admissionAdUrl) || IMAGES.admissionAd65;
 
   const scrollTo = (id: string) => {
     document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -44,8 +51,8 @@ export function AdmissionsPage({ onNavigate }: AdmissionsPageProps) {
 
   const admissionStats = [
     { value: '2', label: 'Cadet Degree Streams (Nautical & Marine Eng.)' },
-    { value: String(admissionCycle.ntsCentres.length), label: 'Confirmed NTS Test Centres' },
-    { value: '4', label: 'PET Fitness Exercises' },
+    { value: String(admissionCycle.ntsCentres.length), label: 'Configured NTS Cities' },
+    { value: String(admissionCycle.petStandards.length), label: 'PET Fitness Exercises' },
     { value: 'Separate', label: 'GP-III Admission Procedure' },
   ];
 
@@ -83,9 +90,9 @@ export function AdmissionsPage({ onNavigate }: AdmissionsPageProps) {
               Admissions
             </h1>
             <p className="font-body text-body-lg text-light-on-surface-variant text-pretty">
-              The primary admission sequence outlined on this page applies specifically to{' '}
-              <strong className="text-light-on-surface">Cadet Nautical Science</strong> and{' '}
-              <strong className="text-light-on-surface">Cadet Marine Engineering</strong> (
+              The canonical 5-stage overview and 8-step process outlined on this page apply
+              specifically to <strong className="text-light-on-surface">Cadet Nautical Science</strong>{' '}
+              and <strong className="text-light-on-surface">Cadet Marine Engineering</strong> (
               {admissionCycle.cadetBatchLabel}). It does not automatically apply to{' '}
               {admissionCycle.gp3BatchLabel}.
             </p>
@@ -135,7 +142,7 @@ export function AdmissionsPage({ onNavigate }: AdmissionsPageProps) {
                     onClick={() => onNavigate('/admissions/apply')}
                     className="px-gutter-lg py-3 bg-cta-crimson hover:bg-cta-crimson-hover text-white font-label text-label-lg uppercase tracking-wide transition-colors cursor-pointer"
                   >
-                    Application Portal Status
+                    Enquiries &amp; Portal Status
                   </button>
                 ))}
               <button
@@ -159,7 +166,7 @@ export function AdmissionsPage({ onNavigate }: AdmissionsPageProps) {
               src={IMAGES.graduationCadets}
               alt={ASSET_INVENTORY.graduationCadets.alt}
               slotLabel={ASSET_INVENTORY.graduationCadets.slotLabel}
-              isIllustrative
+              isIllustrative={false}
               className="w-full h-80 object-cover rounded-md border border-light-outline-variant shadow-sm"
             />
           </div>
@@ -187,7 +194,35 @@ export function AdmissionsPage({ onNavigate }: AdmissionsPageProps) {
         </aside>
 
         <div className="lg:col-span-9 flex flex-col gap-section">
-          {/* 2. Preserved 8-Step Visual Block (PET strictly excluded) */}
+          {/* Canonical 5-Stage Overview Strip */}
+          <div id="stages-5" className="scroll-mt-28 flex flex-col gap-gutter-md">
+            <div className="border-b border-light-outline-variant pb-3">
+              <span className="font-mono text-xs uppercase tracking-wider text-maritime-accent">
+                Canonical Selection Flow
+              </span>
+              <h2 className="font-headline text-headline-lg text-light-primary-container mt-0.5">
+                5-Stage Admission Overview
+              </h2>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+              {ADMISSION_STAGES.map((stage) => (
+                <div
+                  key={stage.stage}
+                  className="bg-light-primary-container text-white rounded-md p-4 flex flex-col gap-1.5 border border-academy-gold/40"
+                >
+                  <span className="font-mono text-[11px] uppercase tracking-wider text-academy-gold">
+                    Stage {stage.stage}
+                  </span>
+                  <h3 className="font-headline text-title-md text-white leading-snug">
+                    {stage.title}
+                  </h3>
+                  <p className="font-body text-xs text-white/80">{stage.summary}</p>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {/* Canonical 8-Step Detailed Process */}
           <div id="steps-8" className="scroll-mt-28 flex flex-col gap-gutter-lg">
             <div className="flex flex-wrap items-center justify-between gap-4 border-b border-light-outline-variant pb-3">
               <div>
@@ -195,8 +230,9 @@ export function AdmissionsPage({ onNavigate }: AdmissionsPageProps) {
                   The 8 Steps To Admission
                 </h2>
                 <p className="font-body text-body-sm text-light-on-surface-variant mt-0.5">
-                  Cadet Nautical Science &amp; Cadet Marine Engineering · Physical Efficiency Test
-                  (PET) is explained separately below.
+                  Cadet Nautical Science &amp; Cadet Marine Engineering — includes NTS exam,
+                  medical screening, PET &amp; Interview (Step 6), and joining acknowledgement (Step
+                  8).
                 </p>
               </div>
               <button
@@ -231,7 +267,70 @@ export function AdmissionsPage({ onNavigate }: AdmissionsPageProps) {
             </div>
           </div>
 
-          {/* 3. Eligibility Requirements (clean bullet list above interactive checker) */}
+          {/* Official 65th Batch Admission Advertisement Poster */}
+          <section
+            id="admission-ad"
+            className="scroll-mt-28 bg-white border border-light-outline-variant rounded-md p-gutter-xl flex flex-col gap-gutter-md"
+          >
+            <div className="flex flex-wrap items-start justify-between gap-3 border-b border-light-outline-variant pb-3">
+              <div>
+                <span className="font-mono text-xs uppercase tracking-wider text-maritime-accent">
+                  Reference Poster · Uploaded Official Notice Image
+                </span>
+                <h2 className="font-headline text-headline-md text-light-primary-container mt-0.5">
+                  65th Batch Cadet Admission Advertisement (2027–28 Session)
+                </h2>
+              </div>
+              <span className="px-2.5 py-1 rounded-sm font-mono text-[11px] bg-amber-100 text-amber-900 border border-amber-300">
+                Printed 2026 Dates Passed
+              </span>
+            </div>
+            <div className="grid grid-cols-1 md:grid-cols-12 gap-gutter-lg items-start">
+              <button
+                type="button"
+                onClick={() => setAdZoomOpen(true)}
+                className="md:col-span-5 group relative overflow-hidden rounded-sm border border-light-outline-variant bg-slate-50 cursor-zoom-in text-left"
+              >
+                <img
+                  src={admissionAdSrc}
+                  alt="Official Pakistan Marine Academy 65th Batch Cadet Admission Advertisement poster"
+                  className="w-full h-auto object-contain transition-transform duration-300 group-hover:scale-[1.02]"
+                />
+                <span className="absolute bottom-2 right-2 px-2 py-1 rounded-sm bg-[#0B2D63]/90 text-white font-mono text-[11px] inline-flex items-center gap-1">
+                  <span className="material-symbols-outlined text-[14px]" aria-hidden="true">
+                    zoom_in
+                  </span>
+                  Enlarge
+                </span>
+              </button>
+              <div className="md:col-span-7 flex flex-col gap-3">
+                <div className="bg-amber-50 border-l-4 border-amber-600 rounded-sm p-4 text-sm text-amber-950 font-body">
+                  <strong>Important Notice:</strong> This uploaded poster shows the 65th Batch
+                  printed deadline of <strong>23 July 2026</strong> and test date of{' '}
+                  <strong>9 August 2026</strong>, which have passed. It is retained strictly as an
+                  official layout/reference archive until PMA publishes the next intake circular.
+                </div>
+                <ul className="space-y-2 font-body text-body-sm text-light-on-surface-variant">
+                  <li>
+                    <strong className="text-light-primary">Seats printed on poster:</strong> 75
+                    Nautical Science / 75 Marine Engineering (confirm active intake in official PDF).
+                  </li>
+                  <li>
+                    <strong className="text-light-primary">City-list verification note:</strong> The
+                    printed 65th Batch poster lists <strong>Rawalpindi</strong>, whereas the active
+                    editable NTS city list currently lists <strong>Islamabad</strong>. Verify in
+                    Admin → Admissions before launch.
+                  </li>
+                  <li>
+                    <strong className="text-light-primary">Admissions contact on poster:</strong>{' '}
+                    admissions@pakistanmarineacademy.edu.pk · 021-99241201-5 Ext: 114.
+                  </li>
+                </ul>
+              </div>
+            </div>
+          </section>
+
+          {/* 3. Eligibility Requirements */}
           <section
             id="eligibility"
             className="scroll-mt-28 flex flex-col gap-gutter-md bg-white border border-light-outline-variant rounded-md p-gutter-xl"
@@ -245,8 +344,8 @@ export function AdmissionsPage({ onNavigate }: AdmissionsPageProps) {
               </h2>
             </div>
             <p className="font-body text-body-md text-light-on-surface-variant">
-              General preliminary eligibility summary for Cadet Nautical Science and Cadet Marine
-              Engineering. Exact thresholds and equivalences are governed by the official intake
+              Eligibility criteria apply to male Pakistani citizens as published in official PMA
+              admission notices. Exact thresholds and equivalences are governed by the active intake
               circular.
             </p>
             <ul className="grid grid-cols-1 md:grid-cols-2 gap-3 pt-1">
@@ -254,7 +353,7 @@ export function AdmissionsPage({ onNavigate }: AdmissionsPageProps) {
                 {
                   icon: 'flag',
                   title: 'Nationality',
-                  desc: 'Pakistani citizen meeting national documentation requirements.',
+                  desc: 'Male Pakistani citizen meeting national documentation requirements.',
                 },
                 {
                   icon: 'person',
@@ -322,9 +421,7 @@ export function AdmissionsPage({ onNavigate }: AdmissionsPageProps) {
             </h2>
             <p className="font-body text-body-md text-light-on-surface-variant text-pretty">
               Shortlisted Cadet Program candidates sit the entrance examination conducted by the
-              National Testing Service (NTS). Roll-number slips are generally issued approximately
-              1.5 to 2 weeks prior to the test date (approximate timeline; the official NTS schedule
-              always governs).
+              National Testing Service (NTS). {admissionCycle.slipTimingNote}
             </p>
             <div className="flex flex-wrap gap-3">
               <a
@@ -341,7 +438,7 @@ export function AdmissionsPage({ onNavigate }: AdmissionsPageProps) {
             </div>
           </section>
 
-          {/* 6. Entrance Test Centres (10 Confirmed Cities, Auto-Counted) */}
+          {/* 6. Entrance Test Centres */}
           <section
             id="test-centres"
             className="scroll-mt-28 bg-white border border-light-outline-variant rounded-md p-gutter-xl flex flex-col gap-gutter-md"
@@ -355,8 +452,10 @@ export function AdmissionsPage({ onNavigate }: AdmissionsPageProps) {
               </span>
             </div>
             <p className="font-body text-body-sm text-light-on-surface-variant">
-              Confirmed NTS examination centre cities configured for {admissionCycle.cycleName}.
-              Verify exact venue addresses on your issued NTS roll-number slip.
+              Configured NTS examination centre <strong>cities</strong> (not specific building
+              venues) for {admissionCycle.cycleName}. Exact venue addresses appear on your issued
+              NTS roll-number slip. Note: Verify Rawalpindi vs Islamabad against the current
+              official notice.
             </p>
             <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-3">
               {admissionCycle.ntsCentres.map((city) => (
@@ -395,23 +494,22 @@ export function AdmissionsPage({ onNavigate }: AdmissionsPageProps) {
             </p>
           </section>
 
-          {/* 8. Dedicated Physical Efficiency Test (PET) Section (SEPARATE from 8-step block) */}
+          {/* 8. Step 6: Physical Efficiency Test (PET) & Interview */}
           <section
             id="pet"
             className="scroll-mt-28 bg-light-surface-container-low border-l-4 border-l-maritime-accent border border-light-outline-variant rounded-md p-gutter-xl flex flex-col gap-gutter-md"
           >
             <div>
               <span className="font-mono text-xs uppercase tracking-wider text-maritime-accent">
-                Separate Selection Stage · Editable Per Cycle
+                Step 6 of 8 · Stage 4 · Editable Per Cycle
               </span>
               <h2 className="font-headline text-headline-lg text-light-primary-container mt-0.5">
-                Physical Efficiency Test (PET)
+                Physical Efficiency Test (PET) &amp; Interview
               </h2>
             </div>
             <p className="font-body text-body-md text-light-on-surface-variant text-pretty">
-              Candidates who pass the required medical examination proceed to the Physical
-              Efficiency Test (PET). Standards below apply to {admissionCycle.cycleName} and are
-              editable from the administration interface.
+              {admissionCycle.petInterviewNote} Standards below apply to {admissionCycle.cycleName}{' '}
+              and are editable from the administration interface.
             </p>
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-gutter-md">
               {admissionCycle.petStandards.map((item) => (
@@ -434,29 +532,13 @@ export function AdmissionsPage({ onNavigate }: AdmissionsPageProps) {
             </div>
           </section>
 
-          {/* 9. Interview */}
-          <section
-            id="interview"
-            className="scroll-mt-28 bg-white border border-light-outline-variant rounded-md p-gutter-xl flex flex-col gap-gutter-sm"
-          >
-            <h2 className="font-headline text-headline-lg text-light-primary-container border-b border-light-outline-variant pb-2">
-              Interview
-            </h2>
-            <p className="font-body text-body-md text-light-on-surface-variant text-pretty">
-              The personal interview is usually conducted at the same selection centre as PET, often
-              on the same date — or on the following day in some cases. Exact reporting time, venue,
-              and required original documents are always governed by the official call letter issued
-              by Pakistan Marine Academy.
-            </p>
-          </section>
-
-          {/* 10. Merit List */}
+          {/* 9. Merit List */}
           <section
             id="merit-list"
             className="scroll-mt-28 bg-white border border-light-outline-variant rounded-md p-gutter-xl flex flex-col gap-gutter-sm"
           >
             <h2 className="font-headline text-headline-lg text-light-primary-container border-b border-light-outline-variant pb-2">
-              Merit List
+              Final Merit / Selected List
             </h2>
             <p className="font-body text-body-md text-light-on-surface-variant text-pretty">
               Following completion of the NTS examination, medical fitness evaluation, PET, and
@@ -474,22 +556,22 @@ export function AdmissionsPage({ onNavigate }: AdmissionsPageProps) {
             </div>
           </section>
 
-          {/* 11. Joining Instructions */}
+          {/* 10. Joining Instructions */}
           <section
             id="joining"
             className="scroll-mt-28 bg-white border border-light-outline-variant rounded-md p-gutter-xl flex flex-col gap-gutter-sm"
           >
             <h2 className="font-headline text-headline-lg text-light-primary-container border-b border-light-outline-variant pb-2">
-              Joining Instructions
+              Joining &amp; Reporting Instructions
             </h2>
             <p className="font-body text-body-md text-light-on-surface-variant text-pretty">
               Selected candidates receive official call letters and joining instructions specifying
-              reporting dates, original certificates, kit requirements, and fee submission details
-              for induction at PMA Karachi.
+              prescribed fee payment, joining acknowledgement submission, reporting dates, original
+              certificates, and kit requirements for induction at PMA Karachi.
             </p>
           </section>
 
-          {/* 12. Downloadable Admission Prospectus */}
+          {/* 11. Downloadable Admission Prospectus */}
           <section
             id="prospectus"
             className="scroll-mt-28 bg-white border-2 border-light-primary-container/20 rounded-md p-gutter-xl flex flex-col gap-gutter-md"
@@ -587,6 +669,41 @@ export function AdmissionsPage({ onNavigate }: AdmissionsPageProps) {
           ))}
         </div>
       </section>
+
+      {/* Poster Lightbox */}
+      <AnimatePresence>
+        {adZoomOpen && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            onClick={() => setAdZoomOpen(false)}
+            className="fixed inset-0 z-50 bg-black/85 p-4 flex items-center justify-center cursor-zoom-out"
+            role="dialog"
+            aria-modal="true"
+            aria-label="65th Batch Cadet Admission Advertisement full view"
+          >
+            <div
+              onClick={(e) => e.stopPropagation()}
+              className="relative max-w-3xl max-h-[92vh] bg-white rounded-sm overflow-auto p-2 cursor-default"
+            >
+              <button
+                type="button"
+                onClick={() => setAdZoomOpen(false)}
+                aria-label="Close enlarged poster"
+                className="sticky top-2 float-right ml-2 w-9 h-9 rounded-full bg-[#0B2D63] text-white flex items-center justify-center cursor-pointer"
+              >
+                <span className="material-symbols-outlined text-[20px]">close</span>
+              </button>
+              <img
+                src={admissionAdSrc}
+                alt="65th Batch Cadet Admission Advertisement full view"
+                className="w-full h-auto"
+              />
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }

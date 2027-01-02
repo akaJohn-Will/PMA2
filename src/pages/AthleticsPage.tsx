@@ -52,7 +52,7 @@ export function AthleticsPage({ onNavigate }: AthleticsPageProps) {
                 src={IMAGES.athleticsField}
                 alt={ASSET_INVENTORY.athleticsField.alt}
                 slotLabel={ASSET_INVENTORY.athleticsField.slotLabel}
-                isIllustrative
+                isIllustrative={false}
                 className="w-full h-80 object-cover transition-transform duration-300 group-hover:scale-[1.03]"
               />
             </div>

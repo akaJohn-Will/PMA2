@@ -76,7 +76,7 @@ export function MarinersSportsPage({ onNavigate }: MarinersSportsPageProps) {
                 src={IMAGES.sportsHighlight}
                 alt={ASSET_INVENTORY.sportsHighlight.alt}
                 slotLabel={ASSET_INVENTORY.sportsHighlight.slotLabel}
-                isIllustrative
+                isIllustrative={false}
                 className="w-full h-64 object-cover transition-transform duration-300 group-hover:scale-[1.03]"
               />
             </div>

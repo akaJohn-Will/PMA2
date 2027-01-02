@@ -1,0 +1,179 @@
+╔════════════════════════════════════════════════════════════════════════════╗
+║  PAKISTAN MARINE ACADEMY (PMA) — WEBSITE ASSET INSTRUCTIONS              ║
+║  For Google AI Studio / Developer handoff                                ║
+║  Author: Chief Advisor & Mentor (Pro Developer / Prompt Engineer)        ║
+║  Source folder: E:\downloads\facebook\PMA_Website_Ready\                 ║
+╚════════════════════════════════════════════════════════════════════════════╝
+
+═════════════════════════════════════════════════════════════════════════════
+1. EXECUTIVE SUMMARY
+═════════════════════════════════════════════════════════════════════════════
+Your mission: Replace every AI-generated / illustrative placeholder image on the
+PMA website (https://pmaofficial.vercel.app) with real photos and videos from
+the PMA Facebook archive that has been copied and re-encoded into:
+
+  E:\downloads\facebook\PMA_Website_Ready\
+
+DO NOT use any image from these AI-slop folders:
+  E:\downloads\facebook\44\
+  E:\downloads\facebook\Google Flow - Dec 31 - 05_26\
+  E:\downloads\facebook\chatgptimagesep30-2026-*.png
+  E:\downloads\facebook\0.png, 0 (1).png, 0 (2).png, 1.png, Untitled.jpg
+
+All target files below already exist in PMA_Website_Ready\. Copy them into the
+site's /src/assets/images/ (or upload via Admin CMS → Media) exactly as mapped.
+
+═════════════════════════════════════════════════════════════════════════════
+2. VIDEO RE-ENCODE STATUS
+══════════════════════════════════════════════════════════════════════════════
+All videos in PMA_Website_Ready\VIDEOS_REENCODED\ have been re-encoded to
+MP4 H.264 + AAC (-c:v libx264 -crf 23 -c:a aac -movflags +faststart).
+They are web-safe and play on Safari/iOS.
+
+If you need to re-encode more, use this exact command:
+  ffmpeg -i "source.mp4" -c:v libx264 -crf 23 -preset medium -c:a aac -b:a 128k -movflags +faststart "output.mp4"
+
+═════════════════════════════════════════════════════════════════════════════
+3. IMAGE SLOT-BY-SLOT MAPPING (HOMEPAGE)
+══════════════════════════════════════════════════════════════════════════════
+
+3.1 HERO CAROUSEL (8 slides)
+Replace /src/assets/images/*generic* illustrative artwork with:
+
+Slot   | File in PMA_Website_Ready            | Sheet # | Size        | Use
+-------|--------------------------------------|---------|-------------|-----------------------------
+Hero   | HERO_HOMEPAGE\fallback.jpg           | #002    | 2048x1365   | Hero fallback (video paused)
+Slide1 | HERO_HOMEPAGE\slide_01.jpg           | #075    | 1600x1066   | Sports / PT showcase
+Slide2 | HERO_HOMEPAGE\slide_02.jpg           | #062    | 1280x853    | Athletic grounds
+Slide3 | HERO_HOMEPAGE\slide_03.jpg           | #066    | 1280x853    | Cadet drill / formation
+Slide4 | HERO_HOMEPAGE\slide_04.jpg           | #046    | 994x615     | Campus location
+Slide5 | HERO_HOMEPAGE\slide_05.jpg           | #165    | 1392x928    | Bridge simulator
+Slide6 | HERO_HOMEPAGE\slide_06.jpg           | #201    | 1600x1066   | Passing-out ceremony
+Slide7 | HERO_HOMEPAGE\slide_07.jpg           | #195    | 1600x1066   | Shipboard training
+Slide8 | HERO_HOMEPAGE\slide_08.jpg           | #040    | 1280x853    | Academic block
+
+3.2 HERO BACKGROUND VIDEO
+File: VIDEOS_REENCODED\hero_homepage.mp4
+Use as the muted looping background video on the homepage hero section.
+
+═════════════════════════════════════════════════════════════════════════════
+4. PAGE-LEVEL IMAGE MAPPING
+══════════════════════════════════════════════════════════════════════════════
+
+4.1 ABOUT PAGE
+- aboutCampus hero → ABOUT_PAGE\hero.jpg (#002, 2048x1365)
+
+4.2 LEADERSHIP & HERITAGE
+- heritageBuilding card → LEADERSHIP\heritage.jpg (#040)
+- Minister / Commandant photo → LEADERSHIP\minister.jpg (top-level source)
+- Brand flag → BRAND\Pakistan_Marine_Academy_Flag.png
+
+4.3 ACADEMICS
+- Bridge & Navigation Simulators → ACADEMICS\bridge_simulator.jpg (#165)
+- Maritime Library → ACADEMICS\library.jpg (#167)
+
+4.4 CADET LIFE
+- Cadet Life / Drill page hero → CADET_LIFE\drill.jpg (#066)
+- Cadet Houses (6 entries):
+  Jinnah     → CADET_LIFE\houses\Jinnah.jpg   (#003)
+  Iqbal      → CADET_LIFE\houses\Iqbal.jpg   (#055)
+  Qasim      → CADET_LIFE\houses\Qasim.jpg   (#056)
+  Tippu      → CADET_LIFE\houses\Tippu.jpg   (#059)
+  Jauhar     → CADET_LIFE\houses\Jauhar.jpg  (#060)
+  Liaqat     → CADET_LIFE\houses\Liaqat.jpg  (#061)
+
+4.5 ATHLETICS
+- Athletics hero / carousel → ATHLETICS\grounds.jpg (#062)
+- Sports gallery → ATHLETICS\sports\sport_01..04.jpg (#075, #076, #077, #079)
+
+4.6 TRAINING & SHIPBOARD
+- Shipboard Training & Apprenticeship → TRAINING_SHIPBOARD\vessel.jpg (#195)
+- Video → VIDEOS_REENCODED\shipboard_training.mp4
+
+4.7 FACILITIES
+- Campus & Accommodation → FACILITIES\campus.jpg (#046)
+- Engineering Workshops → FACILITIES\workshop.jpg (#166)
+- Laboratories → FACILITIES\lab.jpg (#167)
+- Sports & Recreation → FACILITIES\sports_grounds.jpg (#062)
+
+4.8 ALUMNI & VISITORS
+- Hero image → ALUMNI_VISITORS\hero.jpg (#023)
+- Brand → BRAND\gov-pak-logo-2x.webp (Ministry of Maritime Affairs)
+
+═════════════════════════════════════════════════════════════════════════════
+5. MEDIA CENTRE ALBUM MAPPING (UPLOAD VIA ADMIN CMS)
+══════════════════════════════════════════════════════════════════════════════
+
+Album in site                      | Photos to upload (sheet #s)              | Video
+-----------------------------------|------------------------------------------|-----------------------------
+65th Cadet Batch                   | #062, #066, #067, #073, #185, #186, #195 | —
+64th Cadet Batch                   | #075, #076, #077, #079, #109, #118       | —
+63rd Cadet Batch                   | #120, #136, #146, #148, #173             | —
+Passing-Out Ceremonies             | #002, #201, #205, #207, #211, #213,      | official_events.mp4
+                                   | #214, #217, #219, #221, #223, #225       |
+Life at PMA                        | #006, #053, #074, #227, #259             | life_at_pma.mp4
+Cadet Houses                       | #003, #055, #056, #059, #060, #061       | —
+Training & Academics               | #165, #166, #167                         | training_academics.mp4
+Shipboard Training                 | #195, #197, #199                         | shipboard_training.mp4
+Sports & Athletics                 | #062, #066, #075, #076, #077, #079       | sports_athletics.mp4
+Official Events                    | #002, #040, #092, #104                   | —
+
+Upload path in site: Admin CMS → Media → Open album → Upload photos/videos.
+
+═════════════════════════════════════════════════════════════════════════════
+6. VIDEO PLACEMENT MAP
+══════════════════════════════════════════════════════════════════════════════
+
+Site slot                          | Re-encoded video file                  | Duration | Res
+-----------------------------------|----------------------------------------|----------|---------
+Homepage hero background           | VIDEOS_REENCODED\hero_homepage.mp4     | 4:11     | 1080p
+Media → Official Events            | VIDEOS_REENCODED\official_events.mp4   | 3:09     | 1080p
+Media → Shipboard Training         | VIDEOS_REENCODED\shipboard_training.mp4| 2:27     | 1080p
+Media → Life at PMA                | VIDEOS_REENCODED\life_at_pma.mp4       | 2:00     | 1080p
+Media → Training & Academics       | VIDEOS_REENCODED\training_academics.mp4| 1:31     | 1080p
+Media → Sports & Athletics         | VIDEOS_REENCODED\sports_athletics.mp4  | 0:42     | 478p
+Social micro-promo                 | VIDEOS_REENCODED\social_promo.mp4      | 0:27     | 478p
+Homepage micro-stinger             | VIDEOS_REENCODED\homepage_stinger.mp4  | 0:09     | 720p
+
+All videos are MP4 H.264 + AAC. Do NOT upload the original VP9/AV1 files from
+the E:\downloads\facebook\pakistan-marine-academy\videos\ folder — Safari will
+not play them.
+
+══════════════════════════════════════════════════════════════════════════════
+7. BRAND ASSETS
+══════════════════════════════════════════════════════════════════════════════
+
+Asset                              | File                                   | Use
+-----------------------------------|----------------------------------------|--------------------------
+PMA Flag logo                      | BRAND\Pakistan_Marine_Academy_Flag.png | Header brand mark + footer
+Ministry of Maritime Affairs logo  | BRAND\gov-pak-logo-2x.webp             | About footer / Government block
+Minister / Commandant photo        | LEADERSHIP\minister.jpg                | Leadership page
+
+══════════════════════════════════════════════════════════════════════════════
+8. QUALITY RULES (PRO STANDARD)
+══════════════════════════════════════════════════════════════════════════════
+
+✅ DO:
+  - Use landscape 1600×1066 or wider for hero / carousel images.
+  - Use portrait 1200×1600 or 1024×1536 for cadet house profiles.
+  - Keep all images under 500 KB after optimization (webp preferred).
+  - Use MP4 H.264 + AAC for all video.
+  - Add descriptive alt text (e.g., "PMA cadets in formation on parade ground").
+
+❌ DON'T:
+  - Do NOT use images ≤256 px (blurry thumbnails).
+  - Do NOT use AI-generated concept art from /44/ or /Google Flow - Dec 31 - 05_26/.
+  - Do NOT upload VP9 or AV1 video (Safari/iOS black screen).
+
+══════════════════════════════════════════════════════════════════════════════
+9. REFERENCE CONTACT SHEET
+══════════════════════════════════════════════════════════════════════════════
+
+Full numbered contact sheet of all 259 photos:
+  C:\Users\MetaSofts\AppData\Local\Temp\opencode\pma-review\PMA_Facebook_Photos_ContactSheet.pdf
+
+Open this PDF to visually confirm any photo before uploading.
+
+══════════════════════════════════════════════════════════════════════════════
+END OF INSTRUCTIONS
+══════════════════════════════════════════════════════════════════════════════

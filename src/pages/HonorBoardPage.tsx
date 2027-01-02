@@ -26,7 +26,7 @@ export function HonorBoardPage({ onNavigate }: HonorBoardPageProps) {
         items={[
           { label: 'Home', to: '/' },
           { label: 'Cadet Life', to: '/regimental-life' },
-          { label: 'Cadet Leadership & Recognition' },
+          { label: 'Cadet Rewards & Leadership' },
         ]}
         onNavigate={onNavigate}
       />
@@ -35,27 +35,29 @@ export function HonorBoardPage({ onNavigate }: HonorBoardPageProps) {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-page-margin py-section grid grid-cols-1 lg:grid-cols-12 gap-gutter-xl items-center">
           <div className="lg:col-span-7 flex flex-col gap-gutter-md">
             <span className="font-label text-label-lg text-academy-gold uppercase tracking-wider">
-              Appointments · Awards · Achievements
+              Appointments · Drill Trophies · Achievements
             </span>
             <h1 className="font-headline text-display-md text-light-on-primary text-balance">
-              Cadet Leadership &amp; Recognition
+              Cadet Rewards &amp; Leadership
             </h1>
             <p className="font-body text-body-lg text-light-on-primary-container text-pretty">
               Editable directory reserved for verified Pakistan Marine Academy cadet appointments,
-              leadership roles, passing-out awards, and achievements. No unverified official titles
-              or awards are invented here.
+              leadership roles, passing-out awards, drill competition trophies, and achievements.
             </p>
           </div>
-          <div className="lg:col-span-5 group">
+          <div className="lg:col-span-5 group flex flex-col gap-2">
             <div className="overflow-hidden rounded-md border-2 border-academy-gold shadow-lg">
               <AcademyImage
-                src={IMAGES.cadetFormation}
-                alt={ASSET_INVENTORY.cadetFormation.alt}
-                slotLabel={ASSET_INVENTORY.cadetFormation.slotLabel}
-                isIllustrative
+                src={IMAGES.drillTrophy}
+                alt={ASSET_INVENTORY.drillTrophy.alt}
+                slotLabel={ASSET_INVENTORY.drillTrophy.slotLabel}
+                isIllustrative={false}
                 className="w-full h-64 object-cover transition-transform duration-300 group-hover:scale-[1.03]"
               />
             </div>
+            <span className="font-mono text-[11px] text-white/80 text-center">
+              Inter Divisional Drill Competition Trophy presentation at PMA Karachi
+            </span>
           </div>
         </div>
       </section>
@@ -66,12 +68,12 @@ export function HonorBoardPage({ onNavigate }: HonorBoardPageProps) {
             <div
               className="flex flex-wrap items-center gap-gutter-sm"
               role="group"
-              aria-label="Filter cadet leadership and recognition"
+              aria-label="Filter cadet rewards and leadership"
             >
               {[
                 { id: 'all' as const, label: 'All Items' },
                 { id: 'leadership' as const, label: 'Appointments & Leadership' },
-                { id: 'awards' as const, label: 'Awards & Achievements' },
+                { id: 'awards' as const, label: 'Rewards & Achievements' },
               ].map((btn) => (
                 <button
                   key={btn.id}
@@ -96,17 +98,17 @@ export function HonorBoardPage({ onNavigate }: HonorBoardPageProps) {
             </button>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-gutter-lg items-stretch">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-gutter-lg items-stretch">
             {visibleCards.map((card) => (
               <article
                 key={card.id}
                 className="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-lg flex flex-col gap-gutter-sm transition-all duration-300 hover:shadow-md hover:-translate-y-0.5 hover:border-light-secondary"
               >
-                <span className="font-mono text-label-md text-light-secondary">{card.kicker}</span>
+                <span className="font-mono text-[11px] text-light-secondary">{card.kicker}</span>
                 <h2 className="font-headline text-title-lg text-light-primary-container">
                   {card.title}
                 </h2>
-                <p className="font-body text-body-md text-light-on-surface-variant">{card.desc}</p>
+                <p className="font-body text-body-sm text-light-on-surface-variant">{card.desc}</p>
               </article>
             ))}
           </div>

@@ -12,6 +12,7 @@ import {
   getStorage,
   ref,
   uploadBytes,
+  uploadBytesResumable,
 } from 'firebase/storage';
 import firebaseConfig from '../../firebase-applet-config.json';
 
@@ -21,6 +22,8 @@ export const auth = getAuth(app);
 export const storage = getStorage(app);
 
 export const BOOTSTRAPPED_ADMIN_EMAIL = 'ukvirk64@gmail.com';
+
+export type AdminRole = 'super_admin' | 'admin' | 'content_editor' | 'admissions_editor';
 
 export enum OperationType {
   CREATE = 'create',
@@ -133,6 +136,81 @@ export function extractYouTubeId(input: string): string {
   return '';
 }
 
+export type UploadCategory = 'image' | 'pdf' | 'video' | 'any';
+
+const ALLOWED_MIMES: Record<UploadCategory, string[]> = {
+  image: ['image/jpeg', 'image/png', 'image/webp', 'image/gif'],
+  pdf: ['application/pdf'],
+  video: ['video/mp4', 'video/webm'],
+  any: ['image/jpeg', 'image/png', 'image/webp', 'image/gif', 'application/pdf', 'video/mp4', 'video/webm'],
+};
+
+const MAX_BYTES: Record<UploadCategory, number> = {
+  image: 10 * 1024 * 1024, // 10 MB
+  pdf: 25 * 1024 * 1024, // 25 MB
+  video: 200 * 1024 * 1024, // 200 MB
+  any: 200 * 1024 * 1024,
+};
+
+export function validateUploadFile(file: File, category: UploadCategory = 'any'): string | null {
+  const allowed = ALLOWED_MIMES[category];
+  if (file.type && !allowed.includes(file.type)) {
+    return `Unsupported file type (${file.type}). Allowed: ${allowed.join(', ')}.`;
+  }
+  const maxBytes = MAX_BYTES[category];
+  if (file.size > maxBytes) {
+    const maxMb = Math.round(maxBytes / (1024 * 1024));
+    return `File exceeds the ${maxMb} MB limit for ${category} uploads.`;
+  }
+  return null;
+}
+
+function formatBytesLabel(bytes: number): string {
+  const sizeKb = bytes / 1024;
+  return sizeKb >= 1024
+    ? `${(sizeKb / 1024).toFixed(2)} MB`
+    : `${Math.max(1, Math.round(sizeKb))} KB`;
+}
+
+/** Upload an asset to Firebase Storage and report progress (0-100) */
+export async function uploadAssetWithProgress(
+  file: File,
+  folder: string,
+  category: UploadCategory = 'any',
+  onProgress?: (percent: number) => void
+): Promise<{ downloadUrl: string; storagePath: string; fileSizeLabel: string }> {
+  const validationErr = validateUploadFile(file, category);
+  if (validationErr) {
+    throw new Error(validationErr);
+  }
+  const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, '_').slice(0, 80);
+  const storagePath = `${folder}/${Date.now()}_${safeName}`;
+  const storageRef = ref(storage, storagePath);
+
+  await new Promise<void>((resolve, reject) => {
+    const task = uploadBytesResumable(storageRef, file, {
+      contentType: file.type || undefined,
+    });
+    task.on(
+      'state_changed',
+      (snapshot) => {
+        if (snapshot.totalBytes > 0 && onProgress) {
+          onProgress(Math.round((snapshot.bytesTransferred / snapshot.totalBytes) * 100));
+        }
+      },
+      (err) => reject(err),
+      () => resolve()
+    );
+  });
+
+  const downloadUrl = await getDownloadURL(storageRef);
+  return {
+    downloadUrl,
+    storagePath,
+    fileSizeLabel: formatBytesLabel(file.size),
+  };
+}
+
 /** Upload an image or PDF to Firebase Storage and return its download URL + path */
 export async function uploadAssetToStorage(
   file: File,
@@ -143,10 +221,7 @@ export async function uploadAssetToStorage(
   const storageRef = ref(storage, storagePath);
   await uploadBytes(storageRef, file, { contentType: file.type || undefined });
   const downloadUrl = await getDownloadURL(storageRef);
-  const sizeKb = file.size / 1024;
-  const fileSizeLabel =
-    sizeKb >= 1024 ? `${(sizeKb / 1024).toFixed(2)} MB` : `${Math.max(1, Math.round(sizeKb))} KB`;
-  return { downloadUrl, storagePath, fileSizeLabel };
+  return { downloadUrl, storagePath, fileSizeLabel: formatBytesLabel(file.size) };
 }
 
 export async function deleteAssetFromStorage(storagePath: string): Promise<void> {
@@ -164,13 +239,16 @@ export function formatStorageError(err: unknown): string {
     msg.includes('storage/unauthorized') ||
     msg.includes('storage/bucket-not-found') ||
     msg.includes('storage/project-not-found') ||
+    msg.includes('storage/unknown') ||
+    msg.includes('does not exist') ||
+    msg.includes('404') ||
     msg.includes('CORS') ||
     msg.includes('403')
   ) {
     return (
-      'Firebase Cloud Storage upload could not complete (bucket/rules may not be enabled yet in Firebase Console). ' +
-      'To enable direct uploads, open Firebase Console → Storage, initialize the default bucket, and restrict write access to verified admins. ' +
-      'In the meantime, you can paste a verified HTTPS file/image URL directly below.'
+      'Firebase Cloud Storage bucket is not yet active (project bucket ecstatic-dogfish-tcf5x.firebasestorage.app returned not-found/unauthorized). ' +
+      'To enable direct file uploads, open Firebase Console → Build → Storage → Get Started, then deploy Storage rules restricting writes to verified admins. ' +
+      'In the meantime, you can paste a verified HTTPS URL directly below.'
     );
   }
   return `Upload failed: ${msg}`;

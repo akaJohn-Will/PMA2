@@ -32,12 +32,36 @@ service cloud.firestore {
       return isVerified() && request.auth.token.email == 'ukvirk64@gmail.com';
     }
 
-    function isAdmin() {
-      return isSuperAdmin() || (isVerified() && exists(/databases/$(database)/documents/admins/$(request.auth.uid)));
+    function adminDocExists() {
+      return isVerified() && exists(/databases/$(database)/documents/admins/$(request.auth.uid));
+    }
+
+    function adminRole() {
+      return get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.role;
+    }
+
+    function hasAnyAdminRole() {
+      return isSuperAdmin() || (adminDocExists() && adminRole() in ['super_admin', 'admin', 'content_editor', 'admissions_editor']);
+    }
+
+    function isFullAdmin() {
+      return isSuperAdmin() || (adminDocExists() && adminRole() in ['super_admin', 'admin']);
+    }
+
+    function canEditContent() {
+      return isSuperAdmin() || (adminDocExists() && adminRole() in ['super_admin', 'admin', 'content_editor']);
+    }
+
+    function canEditAdmissions() {
+      return isSuperAdmin() || (adminDocExists() && adminRole() in ['super_admin', 'admin', 'admissions_editor']);
     }
 
     function isOptionalString(data, field, maxLen) {
       return !(field in data) || (data[field] is string && data[field].size() <= maxLen);
+    }
+
+    function isOptionalBool(data, field) {
+      return !(field in data) || data[field] is bool;
     }
 
     // 3. Entity Validation Blueprints
@@ -112,7 +136,14 @@ service cloud.firestore {
         'gp3BatchLabel',
         'applicationStatus',
         'applicationUrl',
+        'openDate',
+        'closeDate',
+        'testDate',
         'ageCutoffDate',
+        'slipTimingNote',
+        'petInterviewNote',
+        'admissionAdUrl',
+        'isActive',
         'ntsCentres',
         'petStandards',
         'eligibilityRules',
@@ -125,7 +156,14 @@ service cloud.firestore {
       && isOptionalString(data, 'gp3BatchLabel', 120)
       && data.applicationStatus in ['OPEN', 'UPCOMING', 'CLOSED']
       && isOptionalString(data, 'applicationUrl', 400)
+      && isOptionalString(data, 'openDate', 20)
+      && isOptionalString(data, 'closeDate', 20)
+      && isOptionalString(data, 'testDate', 20)
       && data.ageCutoffDate is string && data.ageCutoffDate.size() == 10 && data.ageCutoffDate.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+      && isOptionalString(data, 'slipTimingNote', 400)
+      && isOptionalString(data, 'petInterviewNote', 600)
+      && isOptionalString(data, 'admissionAdUrl', 600)
+      && isOptionalBool(data, 'isActive')
       && data.ntsCentres is list && data.ntsCentres.size() <= 30 && (data.ntsCentres.size() == 0 || data.ntsCentres[0] is string)
       && data.petStandards is list && data.petStandards.size() <= 20 && (data.petStandards.size() == 0 || data.petStandards[0] is map)
       && data.eligibilityRules is map
@@ -136,10 +174,11 @@ service cloud.firestore {
 
     function isValidContentSection(data) {
       return data.keys().hasAll(['heading', 'updatedAt', 'updatedBy'])
-      && data.keys().hasOnly(['heading', 'subheading', 'body', 'items', 'updatedAt', 'updatedBy'])
+      && data.keys().hasOnly(['heading', 'subheading', 'body', 'status', 'items', 'updatedAt', 'updatedBy'])
       && data.heading is string && data.heading.size() >= 1 && data.heading.size() <= 200
       && isOptionalString(data, 'subheading', 600)
       && isOptionalString(data, 'body', 4000)
+      && (!('status' in data) || data.status in ['draft', 'published', 'archived'])
       && (!('items' in data) || (data.items is list && data.items.size() <= 40))
       && data.updatedAt == request.time
       && data.updatedBy == request.auth.uid;
@@ -183,14 +222,15 @@ service cloud.firestore {
         'Training & Academics',
         'Shipboard Training',
         'Sports & Athletics',
-        'Official Events'
+        'Official Events',
+        'Institutional Activities'
       ]
       && data.description is string && data.description.size() <= 600
       && isOptionalString(data, 'batchId', 80)
       && isOptionalString(data, 'eventDate', 80)
       && isOptionalString(data, 'coverUrl', 600)
       && isOptionalString(data, 'coverStoragePath', 300)
-      && (!('isIllustrative' in data) || data.isIllustrative is bool)
+      && isOptionalBool(data, 'isIllustrative')
       && data.published is bool
       && data.photoCount is int && data.photoCount >= 0 && data.photoCount <= 10000
       && data.videoCount is int && data.videoCount >= 0 && data.videoCount <= 10000
@@ -216,9 +256,12 @@ service cloud.firestore {
         'caption',
         'alt',
         'url',
+        'posterUrl',
         'storagePath',
         'youtubeId',
         'dateLabel',
+        'featured',
+        'published',
         'isIllustrative',
         'sortOrder',
         'createdAt',
@@ -230,20 +273,152 @@ service cloud.firestore {
       && data.caption is string && data.caption.size() <= 600
       && data.alt is string && data.alt.size() <= 300
       && data.url is string && data.url.size() <= 600
+      && isOptionalString(data, 'posterUrl', 600)
       && isOptionalString(data, 'storagePath', 300)
       && isOptionalString(data, 'youtubeId', 40)
       && isOptionalString(data, 'dateLabel', 80)
-      && (!('isIllustrative' in data) || data.isIllustrative is bool)
+      && isOptionalBool(data, 'featured')
+      && isOptionalBool(data, 'published')
+      && isOptionalBool(data, 'isIllustrative')
       && (!('sortOrder' in data) || data.sortOrder is int)
       && data.updatedAt == request.time
       && data.updatedBy == request.auth.uid;
+    }
+
+    function isValidDocumentAsset(data) {
+      return data.keys().hasAll([
+        'title',
+        'sectionId',
+        'category',
+        'description',
+        'href',
+        'published',
+        'createdAt',
+        'updatedAt',
+        'updatedBy'
+      ])
+      && data.keys().hasOnly([
+        'title',
+        'sectionId',
+        'category',
+        'description',
+        'href',
+        'storagePath',
+        'fileSize',
+        'published',
+        'createdAt',
+        'updatedAt',
+        'updatedBy'
+      ])
+      && data.title is string && data.title.size() >= 1 && data.title.size() <= 200
+      && data.sectionId in ['advertisements', 'forms', 'merit-lists', 'curricula', 'training-docs', 'notices']
+      && data.category is string && data.category.size() >= 1 && data.category.size() <= 100
+      && data.description is string && data.description.size() <= 800
+      && data.href is string && data.href.size() <= 600
+      && isOptionalString(data, 'storagePath', 300)
+      && isOptionalString(data, 'fileSize', 40)
+      && data.published is bool
+      && data.updatedAt == request.time
+      && data.updatedBy == request.auth.uid;
+    }
+
+    function isValidInquiryCreate(data) {
+      return data.keys().hasAll([
+        'name',
+        'email',
+        'category',
+        'subject',
+        'message',
+        'status',
+        'createdAt',
+        'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'name',
+        'email',
+        'phone',
+        'category',
+        'subject',
+        'message',
+        'status',
+        'createdAt',
+        'updatedAt'
+      ])
+      && data.name is string && data.name.size() >= 2 && data.name.size() <= 120
+      && data.email is string && data.email.size() >= 5 && data.email.size() <= 160 && data.email.matches('^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$')
+      && isOptionalString(data, 'phone', 40)
+      && data.category in ['Cadet Admissions', 'GP-III / STW', 'Post-Sea Courses', 'General / Campus Visit', 'Media / Press']
+      && data.subject is string && data.subject.size() >= 3 && data.subject.size() <= 180
+      && data.message is string && data.message.size() >= 10 && data.message.size() <= 2500
+      && data.status == 'new'
+      && data.createdAt == request.time
+      && data.updatedAt == request.time;
+    }
+
+    function isValidInquiryUpdate(data) {
+      return data.status in ['new', 'in_review', 'answered', 'closed']
+      && isOptionalString(data, 'assignedTo', 128)
+      && data.updatedAt == request.time;
+    }
+
+    function isValidInquiryResponse(data) {
+      return data.keys().hasAll([
+        'inquiryId',
+        'note',
+        'deliveryMode',
+        'respondedBy',
+        'respondedByEmail',
+        'createdAt'
+      ])
+      && data.keys().hasOnly([
+        'inquiryId',
+        'note',
+        'deliveryMode',
+        'respondedBy',
+        'respondedByEmail',
+        'createdAt'
+      ])
+      && isValidId(data.inquiryId)
+      && data.note is string && data.note.size() >= 1 && data.note.size() <= 2500
+      && data.deliveryMode in ['internal_note', 'manual_email_logged']
+      && data.respondedBy == request.auth.uid
+      && data.respondedByEmail is string && data.respondedByEmail.size() <= 160
+      && data.createdAt == request.time;
+    }
+
+    function isValidAuditLog(data) {
+      return data.keys().hasAll([
+        'action',
+        'targetType',
+        'targetId',
+        'summary',
+        'actorUid',
+        'actorEmail',
+        'createdAt'
+      ])
+      && data.keys().hasOnly([
+        'action',
+        'targetType',
+        'targetId',
+        'summary',
+        'actorUid',
+        'actorEmail',
+        'createdAt'
+      ])
+      && data.action is string && data.action.size() >= 1 && data.action.size() <= 120
+      && data.targetType is string && data.targetType.size() >= 1 && data.targetType.size() <= 80
+      && data.targetId is string && data.targetId.size() >= 1 && data.targetId.size() <= 128
+      && data.summary is string && data.summary.size() >= 1 && data.summary.size() <= 500
+      && data.actorUid == request.auth.uid
+      && data.actorEmail is string && data.actorEmail.size() <= 160
+      && data.createdAt == request.time;
     }
 
     function isValidAdminUser(data) {
       return data.keys().hasAll(['email', 'role', 'createdAt', 'createdBy'])
       && data.keys().hasOnly(['email', 'role', 'createdAt', 'createdBy'])
       && data.email is string && data.email.size() >= 3 && data.email.size() <= 160
-      && data.role == 'admin'
+      && data.role in ['super_admin', 'admin', 'content_editor', 'admissions_editor']
       && data.createdAt == request.time
       && data.createdBy == request.auth.uid;
     }
@@ -252,8 +427,8 @@ service cloud.firestore {
     match /siteConfig/{docId} {
       allow get: if isValidId(docId);
       allow list: if false;
-      allow create: if isSignedIn() && isValidId(docId) && isValidSiteConfig(incoming()) && isAdmin();
-      allow update: if isSignedIn() && isValidId(docId) && isValidSiteConfig(incoming()) && isAdmin()
+      allow create: if isValidId(docId) && isValidSiteConfig(incoming()) && isFullAdmin();
+      allow update: if isValidId(docId) && isValidSiteConfig(incoming()) && isFullAdmin()
         && incoming().diff(existing()).affectedKeys().hasOnly([
           'operationalStatusLabel',
           'operationalStatusState',
@@ -275,21 +450,28 @@ service cloud.firestore {
           'updatedAt',
           'updatedBy'
         ]);
-      allow delete: if isValidId(docId) && isAdmin();
+      allow delete: if isValidId(docId) && isSuperAdmin();
     }
 
     match /admissionCycles/{cycleId} {
       allow get: if isValidId(cycleId);
       allow list: if true;
-      allow create: if isSignedIn() && isValidId(cycleId) && isValidAdmissionCycle(incoming()) && isAdmin();
-      allow update: if isSignedIn() && isValidId(cycleId) && isValidAdmissionCycle(incoming()) && isAdmin()
+      allow create: if isValidId(cycleId) && isValidAdmissionCycle(incoming()) && canEditAdmissions();
+      allow update: if isValidId(cycleId) && isValidAdmissionCycle(incoming()) && canEditAdmissions()
         && incoming().diff(existing()).affectedKeys().hasOnly([
           'cycleName',
           'cadetBatchLabel',
           'gp3BatchLabel',
           'applicationStatus',
           'applicationUrl',
+          'openDate',
+          'closeDate',
+          'testDate',
           'ageCutoffDate',
+          'slipTimingNote',
+          'petInterviewNote',
+          'admissionAdUrl',
+          'isActive',
           'ntsCentres',
           'petStandards',
           'eligibilityRules',
@@ -297,31 +479,32 @@ service cloud.firestore {
           'updatedAt',
           'updatedBy'
         ]);
-      allow delete: if isValidId(cycleId) && isAdmin();
+      allow delete: if isValidId(cycleId) && isFullAdmin();
     }
 
     match /contentSections/{sectionId} {
       allow get: if isValidId(sectionId);
       allow list: if true;
-      allow create: if isSignedIn() && isValidId(sectionId) && isValidContentSection(incoming()) && isAdmin();
-      allow update: if isSignedIn() && isValidId(sectionId) && isValidContentSection(incoming()) && isAdmin()
+      allow create: if isValidId(sectionId) && isValidContentSection(incoming()) && canEditContent();
+      allow update: if isValidId(sectionId) && isValidContentSection(incoming()) && canEditContent()
         && incoming().diff(existing()).affectedKeys().hasOnly([
           'heading',
           'subheading',
           'body',
+          'status',
           'items',
           'updatedAt',
           'updatedBy'
         ]);
-      allow delete: if isValidId(sectionId) && isAdmin();
+      allow delete: if isValidId(sectionId) && isFullAdmin();
     }
 
     match /mediaAlbums/{albumId} {
-      allow get: if isValidId(albumId) && (existing().published == true || isAdmin());
-      allow list: if existing().published == true || isAdmin();
-      allow create: if isSignedIn() && isValidId(albumId) && isValidMediaAlbum(incoming())
-        && incoming().createdAt == request.time && isAdmin();
-      allow update: if isSignedIn() && isValidId(albumId) && isValidMediaAlbum(incoming()) && isAdmin()
+      allow get: if isValidId(albumId) && (existing().published == true || canEditContent());
+      allow list: if existing().published == true || canEditContent();
+      allow create: if isValidId(albumId) && isValidMediaAlbum(incoming())
+        && incoming().createdAt == request.time && canEditContent();
+      allow update: if isValidId(albumId) && isValidMediaAlbum(incoming()) && canEditContent()
         && incoming().createdAt == existing().createdAt
         && incoming().diff(existing()).affectedKeys().hasOnly([
           'title',
@@ -339,20 +522,20 @@ service cloud.firestore {
           'updatedAt',
           'updatedBy'
         ]);
-      allow delete: if isValidId(albumId) && isAdmin();
+      allow delete: if isValidId(albumId) && isFullAdmin();
 
       match /items/{itemId} {
         allow get: if isValidId(albumId) && isValidId(itemId) && (
-          get(/databases/$(database)/documents/mediaAlbums/$(albumId)).data.published == true || isAdmin()
+          get(/databases/$(database)/documents/mediaAlbums/$(albumId)).data.published == true || canEditContent()
         );
         allow list: if isValidId(albumId) && (
-          get(/databases/$(database)/documents/mediaAlbums/$(albumId)).data.published == true || isAdmin()
+          get(/databases/$(database)/documents/mediaAlbums/$(albumId)).data.published == true || canEditContent()
         );
-        allow create: if isSignedIn() && isValidId(albumId) && isValidId(itemId) && isValidMediaItem(incoming())
+        allow create: if isValidId(albumId) && isValidId(itemId) && isValidMediaItem(incoming())
           && incoming().createdAt == request.time
           && exists(/databases/$(database)/documents/mediaAlbums/$(albumId))
-          && isAdmin();
-        allow update: if isSignedIn() && isValidId(albumId) && isValidId(itemId) && isValidMediaItem(incoming()) && isAdmin()
+          && canEditContent();
+        allow update: if isValidId(albumId) && isValidId(itemId) && isValidMediaItem(incoming()) && canEditContent()
           && incoming().createdAt == existing().createdAt
           && incoming().diff(existing()).affectedKeys().hasOnly([
             'type',
@@ -360,23 +543,78 @@ service cloud.firestore {
             'caption',
             'alt',
             'url',
+            'posterUrl',
             'storagePath',
             'youtubeId',
             'dateLabel',
+            'featured',
+            'published',
             'isIllustrative',
             'sortOrder',
             'updatedAt',
             'updatedBy'
           ]);
-        allow delete: if isValidId(albumId) && isValidId(itemId) && isAdmin();
+        allow delete: if isValidId(albumId) && isValidId(itemId) && canEditContent();
       }
     }
 
-    match /admins/{uid} {
-      allow get: if isValidId(uid) && (isAdmin() || (isSignedIn() && request.auth.uid == uid));
-      allow list: if isSuperAdmin();
-      allow create: if isSuperAdmin() && isValidId(uid) && isValidAdminUser(incoming());
+    match /documents/{docId} {
+      allow get: if isValidId(docId) && (existing().published == true || hasAnyAdminRole());
+      allow list: if existing().published == true || hasAnyAdminRole();
+      allow create: if isValidId(docId) && isValidDocumentAsset(incoming())
+        && incoming().createdAt == request.time
+        && (canEditContent() || canEditAdmissions());
+      allow update: if isValidId(docId) && isValidDocumentAsset(incoming())
+        && (canEditContent() || canEditAdmissions())
+        && incoming().createdAt == existing().createdAt
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'title',
+          'sectionId',
+          'category',
+          'description',
+          'href',
+          'storagePath',
+          'fileSize',
+          'published',
+          'updatedAt',
+          'updatedBy'
+        ]);
+      allow delete: if isValidId(docId) && isFullAdmin();
+    }
+
+    match /inquiries/{inquiryId} {
+      allow get: if isValidId(inquiryId) && canEditAdmissions();
+      allow list: if canEditAdmissions();
+      allow create: if isValidId(inquiryId) && isValidInquiryCreate(incoming());
+      allow update: if isValidId(inquiryId) && canEditAdmissions() && isValidInquiryUpdate(incoming())
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'assignedTo', 'updatedAt']);
+      allow delete: if isValidId(inquiryId) && isFullAdmin();
+    }
+
+    match /inquiryResponses/{responseId} {
+      allow get: if isValidId(responseId) && canEditAdmissions();
+      allow list: if canEditAdmissions();
+      allow create: if isValidId(responseId) && canEditAdmissions() && isValidInquiryResponse(incoming());
       allow update: if false;
+      allow delete: if false;
+    }
+
+    match /auditLogs/{logId} {
+      allow get: if isValidId(logId) && isFullAdmin();
+      allow list: if isFullAdmin();
+      allow create: if isValidId(logId) && hasAnyAdminRole() && isValidAuditLog(incoming());
+      allow update: if false;
+      allow delete: if false;
+    }
+
+    match /admins/{uid} {
+      allow get: if isValidId(uid) && (isFullAdmin() || (isSignedIn() && request.auth.uid == uid));
+      allow list: if isSuperAdmin() || isFullAdmin();
+      allow create: if isSuperAdmin() && isValidId(uid) && isValidAdminUser(incoming());
+      allow update: if isSuperAdmin() && isValidId(uid)
+        && incoming().diff(existing()).affectedKeys().hasOnly(['role', 'email'])
+        && incoming().role in ['super_admin', 'admin', 'content_editor', 'admissions_editor']
+        && incoming().email is string && incoming().email.size() >= 3 && incoming().email.size() <= 160;
       allow delete: if isSuperAdmin() && isValidId(uid);
     }
   }

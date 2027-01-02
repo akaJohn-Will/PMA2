@@ -62,6 +62,35 @@ export function EligibilityChecker() {
   const isALevel = input.qualification === 'A-Level (Maths / Physics / Chemistry)';
   const isPercentage = PERCENTAGE_QUALIFICATIONS.includes(input.qualification);
 
+  const isFormValid = useMemo(() => {
+    const validAge =
+      typeof input.ageYears === 'number' &&
+      !Number.isNaN(input.ageYears) &&
+      input.ageYears >= 14 &&
+      input.ageYears <= 40;
+    if (!validAge) return false;
+    if (isALevel) {
+      return Boolean(input.aLevelMaths && input.aLevelPhysics && input.aLevelChemistry);
+    }
+    if (isPercentage) {
+      return (
+        typeof input.marksPercentage === 'number' &&
+        !Number.isNaN(input.marksPercentage) &&
+        input.marksPercentage >= 0 &&
+        input.marksPercentage <= 100
+      );
+    }
+    return true;
+  }, [
+    input.ageYears,
+    input.marksPercentage,
+    input.aLevelMaths,
+    input.aLevelPhysics,
+    input.aLevelChemistry,
+    isALevel,
+    isPercentage,
+  ]);
+
   const applicableDomicileNote = useMemo(() => {
     if (input.program !== 'cadet') {
       return 'GP-III age rules are configured separately by the Seamen Training Wing.';
@@ -77,6 +106,7 @@ export function EligibilityChecker() {
 
   const handleSubmit = (e: FormEvent) => {
     e.preventDefault();
+    if (!isFormValid) return;
     const evaluation = evaluateEligibility(
       input,
       admissionCycle.eligibilityRules,
@@ -359,20 +389,31 @@ export function EligibilityChecker() {
           </div>
         )}
 
-        <div className="md:col-span-2 flex flex-wrap items-center gap-3 pt-2">
-          <button
-            type="submit"
-            className="px-gutter-lg py-2.5 bg-cta-crimson hover:bg-cta-crimson-hover text-white font-label text-label-lg uppercase tracking-wide transition-colors cursor-pointer"
-          >
-            Check Preliminary Eligibility
-          </button>
-          <button
-            type="button"
-            onClick={handleReset}
-            className="px-gutter-lg py-2.5 border border-slate-300 text-slate-700 hover:bg-slate-50 font-label text-label-lg transition-colors cursor-pointer"
-          >
-            Reset Form
-          </button>
+        <div className="md:col-span-2 flex flex-col gap-2 pt-2">
+          <div className="flex flex-wrap items-center gap-3">
+            <button
+              type="submit"
+              disabled={!isFormValid}
+              className="px-gutter-lg py-2.5 bg-cta-crimson hover:bg-cta-crimson-hover disabled:bg-slate-300 disabled:text-slate-600 disabled:cursor-not-allowed text-white font-label text-label-lg uppercase tracking-wide transition-colors cursor-pointer"
+            >
+              Check Preliminary Eligibility
+            </button>
+            <button
+              type="button"
+              onClick={handleReset}
+              className="px-gutter-lg py-2.5 border border-slate-300 text-slate-700 hover:bg-slate-50 font-label text-label-lg transition-colors cursor-pointer"
+            >
+              Reset Form
+            </button>
+          </div>
+          {!isFormValid && (
+            <p className="font-body text-xs text-slate-600">
+              Enter a valid age (14–40) and complete the required academic marks/grades to run the preliminary check.
+            </p>
+          )}
+          <p className="font-body text-xs text-slate-600 border-t border-slate-200 pt-2">
+            Eligibility criteria apply to male Pakistani citizens as published in official PMA admission notices.
+          </p>
         </div>
       </form>
 
@@ -425,9 +466,9 @@ export function EligibilityChecker() {
           </ul>
 
           <p className="font-body text-xs text-slate-600">
-            <strong>Notice:</strong> {admissionCycle.eligibilityRules.ruleSourceNote} This tool
-            provides preliminary guidance only and does <strong>not</strong> guarantee admission. No
-            applicant details are saved or transmitted.
+            <strong>Notice:</strong> Eligibility criteria apply to male Pakistani citizens as published in official PMA admission notices.{' '}
+            {admissionCycle.eligibilityRules.ruleSourceNote} This tool provides preliminary guidance only and does{' '}
+            <strong>not</strong> guarantee admission. No applicant details are saved or transmitted.
           </p>
         </div>
       )}

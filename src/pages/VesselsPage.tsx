@@ -54,7 +54,7 @@ export function VesselsPage({ onNavigate }: VesselsPageProps) {
               src={IMAGES.shipboardTraining}
               alt={ASSET_INVENTORY.shipboardTraining.alt}
               slotLabel={ASSET_INVENTORY.shipboardTraining.slotLabel}
-              isIllustrative
+              isIllustrative={false}
               className="w-full h-64 object-cover rounded-md border-2 border-academy-gold shadow-lg"
             />
           </div>

@@ -64,7 +64,7 @@ export function AcademicsPage({ onNavigate }: AcademicsPageProps) {
               src={IMAGES.bridgeSimulator}
               alt={ASSET_INVENTORY.bridgeSimulator.alt}
               slotLabel={ASSET_INVENTORY.bridgeSimulator.slotLabel}
-              isIllustrative
+              isIllustrative={false}
               className="w-full h-80 object-cover rounded-md border border-light-outline-variant shadow-sm"
             />
           </div>

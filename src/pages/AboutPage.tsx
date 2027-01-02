@@ -58,7 +58,7 @@ export function AboutPage({ onNavigate }: AboutPageProps) {
                 onClick={() => onNavigate('/admissions/steps')}
                 className="text-left px-2.5 py-2 rounded-sm hover:bg-light-surface-container text-light-on-surface font-body text-body-sm cursor-pointer"
               >
-                Admission Steps &amp; PET
+                8 Steps to Admission
               </button>
               <button
                 type="button"
@@ -106,7 +106,7 @@ export function AboutPage({ onNavigate }: AboutPageProps) {
               src={IMAGES.aboutCampus}
               alt={ASSET_INVENTORY.aboutCampus.alt}
               slotLabel={ASSET_INVENTORY.aboutCampus.slotLabel}
-              isIllustrative
+              isIllustrative={false}
               className="w-full h-80 object-cover rounded-md border border-light-outline-variant shadow-sm"
             />
             <p className="font-body text-body-lg text-light-on-surface-variant text-pretty">

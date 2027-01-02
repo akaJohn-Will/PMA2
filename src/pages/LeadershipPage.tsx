@@ -200,7 +200,7 @@ export function LeadershipPage({ onNavigate }: LeadershipPageProps) {
                 src={IMAGES.heritageBuilding}
                 alt={ASSET_INVENTORY.heritageBuilding.alt}
                 slotLabel={ASSET_INVENTORY.heritageBuilding.slotLabel}
-                isIllustrative
+                isIllustrative={false}
                 className="w-full h-72 lg:h-full object-cover"
               />
             </div>

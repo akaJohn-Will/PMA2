@@ -70,7 +70,7 @@ export function WaterfrontPage({ onNavigate }: WaterfrontPageProps) {
               src={IMAGES.campusLocation}
               alt={ASSET_INVENTORY.campusLocation.alt}
               slotLabel={ASSET_INVENTORY.campusLocation.slotLabel}
-              isIllustrative
+              isIllustrative={false}
               className="w-full h-80 object-cover rounded-md border border-light-outline-variant shadow-sm"
             />
           </div>
